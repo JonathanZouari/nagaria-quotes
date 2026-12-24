@@ -1,0 +1,77 @@
+import { expect, test, type Page } from '@playwright/test';
+
+test.use({ viewport: { width: 1024, height: 640 } }); // small, because these tests draw in software
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+/* Counts the moments in which the 3D picture was really drawn. */
+const count = (page: Page) => page.addInitScript(() => {
+  const w = window as unknown as { drawn: number }, draw = WebGL2RenderingContext.prototype.drawElements; let at = -1; w.drawn = 0;
+  WebGL2RenderingContext.prototype.drawElements = function (...a) { const now = document.timeline.currentTime as number; if (now !== at) { at = now; w.drawn++; } return draw.apply(this, a); };
+});
+const drawn = (page: Page) => page.evaluate(() => (window as unknown as { drawn: number }).drawn);
+/** Waits until nothing moves, and tells how many times the picture was drawn on the way. */
+async function settle(page: Page, act: () => Promise<unknown> = async () => {}) {
+  const from = await drawn(page); await act();
+  for (let last = -1, now = await drawn(page); last !== now;) { last = now; await page.waitForTimeout(400); now = await drawn(page); }
+  return await drawn(page) - from;
+}
+/** Average colour of the middle of the wardrobe, 0 to 255 each. */
+async function look(page: Page) {
+  const box = (await page.locator('canvas.gl').boundingBox())!;
+  const png = await page.screenshot({ clip: { x: box.x + box.width * 0.36, y: box.y + box.height * 0.3, width: box.width * 0.28, height: box.height * 0.4 } });
+  return page.evaluate(async (src) => {
+    const i = new Image(); i.src = 'data:image/png;base64,' + src; await i.decode();
+    const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d')!; x.drawImage(i, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data, sum = [0, 0, 0]; for (let k = 0; k < d.length; k += 4) for (let j = 0; j < 3; j++) sum[j] += d[k + j];
+    const [r, g, b] = sum.map((v) => v / (d.length / 4)); return { light: (r + g + b) / 3, warmth: (r - b) / (r + g + b) };
+  }, png.toString('base64'));
+}
+async function plan(page: Page) {
+  await count(page); await page.goto('/#start'); await page.fill('#name', 'תאורה ' + Date.now()); await page.fill('#phone', '050-1234567'); await page.check('#ok');
+  await page.click('#begin .go'); await expect(page.locator('#width')).toHaveValue('240'); await settle(page);
+}
+
+test('the light switch and the room slider', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await plan(page);
+  const price = await page.textContent('#pricebar strong'), sent: string[] = [], light = page.locator('#light'), stage = page.locator('#stage'), dark = page.locator('#dark');
+  page.on('request', (r) => { if (r.url().includes('/api/')) sent.push(r.url()); });
+  await expect(light).toHaveAttribute('aria-pressed', 'false'); await expect(page.locator('#room')).toBeHidden();
+  const day = await look(page);
+  await light.focus(); await page.keyboard.press('Enter');
+  await expect(light).toHaveAttribute('aria-pressed', 'true'); await expect(page.locator('#lightnote')).toHaveText('להמחשה, לא כלול במחיר'); await expect(page.locator('#live')).toHaveText('להמחשה, לא כלול במחיר');
+  await expect(stage).toHaveAttribute('data-room', 'evening'); await expect(dark).toHaveAttribute('aria-valuetext', 'ערב');
+  await settle(page); expect((await look(page)).warmth).toBeGreaterThan(day.warmth * 1.15);
+  await dark.focus(); await page.keyboard.press('ArrowUp'); await expect(stage).toHaveAttribute('data-room', 'night'); await expect(page.locator('#roomname')).toHaveText('לילה'); await expect(dark).toBeFocused();
+  await page.keyboard.press('Home'); await expect(stage).toHaveAttribute('data-room', 'dusk'); await page.keyboard.press('Tab');
+  expect(sent).toEqual([]); await expect(page.locator('#pricebar strong')).toHaveText(price!); await expect(page.locator('#undo')).toBeDisabled();
+  for (const width of [1920, 1024, 360]) { await page.setViewportSize({ width, height: 800 }); expect(await overflow(page), `at ${width}`).toBeLessThanOrEqual(0); }
+  await page.setViewportSize({ width: 1024, height: 640 });
+  await light.click(); await expect(stage).not.toHaveAttribute('data-room', /./); await settle(page);
+  expect(Math.abs((await look(page)).light - day.light)).toBeLessThan(2);
+  await light.click(); await page.reload(); await expect(light).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('the light follows the doors and every change', async ({ page }) => {
+  await plan(page); await page.click('#light'); await page.focus('#dark'); await page.keyboard.press('End'); await settle(page);
+  const open = await look(page);
+  expect(await settle(page, () => page.click('#doors'))).toBeGreaterThan(5);
+  const shut = await look(page); expect(open.light).toBeGreaterThan(shut.light * 1.8);
+  await page.click('#light'); await settle(page); await page.click('#light'); await settle(page);
+  expect((await look(page)).light).toBeCloseTo(shut.light, 0);
+  expect(await settle(page, () => page.click('#doors'))).toBeGreaterThan(5); // in steps, not at once
+  expect((await look(page)).light).toBeCloseTo(open.light, 0);
+  const box = (await page.locator('canvas.gl').boundingBox())!; // a click still picks a cell, past the open doors
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await expect(page.locator('#cell1')).toHaveClass(/on/);
+  const before = await drawn(page); await page.waitForTimeout(1000); expect(await drawn(page), 'drawn while nothing moves').toBe(before);
+  await page.click('[data-step="shelves1:1"]'); await expect(page.locator('#shelves1')).toHaveValue('6'); await settle(page);
+  const more = await look(page); expect(more.light).not.toBe(open.light); expect(more.light).toBeGreaterThan(shut.light * 1.8); await expect(page.locator('#light')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('[data-set="doors:sliding"]'); await expect(page.locator('#doors')).toHaveText('הצגת הפנים'); await settle(page);
+  const slid = await look(page); await page.click('#doors'); await settle(page);
+  expect((await look(page)).light).toBeGreaterThan(slid.light * 1.8);
+});
+
+for (const how of ['the computer', 'the menu']) test(`without motion, set in ${how}, everything changes at once`, async ({ page }) => {
+  if (how === 'the computer') await page.emulateMedia({ reducedMotion: 'reduce' });
+  await plan(page);
+  if (how === 'the menu') { await page.click('#access-open'); await page.click('#access-still'); await page.keyboard.press('Escape'); }
+  for (const id of ['#light', '#doors', '#doors', '#light']) expect(await settle(page, () => page.click(id)), id).toBeLessThanOrEqual(2);
+});

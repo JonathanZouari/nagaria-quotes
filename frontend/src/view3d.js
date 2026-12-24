@@ -4,6 +4,10 @@ export const TONES = {
   oak: { name: 'אלון', c: '#d9b98a', g: '#8f6330', a: 1 }, walnut: { name: 'אגוז', c: '#7a4a2b', g: '#2f170a', a: 1.1 },
   white: { name: 'לבן', c: '#efece6', g: '#b9b2a4', a: 0.25 }, smoke: { name: 'ירוק עשן', c: '#5f6b66', g: '#3c4642', a: 0.25 } };
 
+/* How much of the daylight is left in each of the three evening rooms. The matching backgrounds are in style.css. */
+export const ROOMS = { dusk: { name: 'בין ערביים', left: 0.55 }, evening: { name: 'ערב', left: 0.24 }, night: { name: 'לילה', left: 0.07 } };
+const WARM = '#ffb765'; // about 2700K
+
 const tex = {};
 function wood(tone) {
   if (tex[tone]) return tex[tone];
@@ -51,6 +55,41 @@ export function partsOf(G) {
   return { parts: out, W, H, D, sw, b, count: G.sections.length };
 }
 
+/* The shelf lighting: every surface a strip shines on, as small grids of points with a brightness at each.
+   All of it is added over the wood in one draw, with no real lamps, so it costs almost nothing per frame. */
+function glowOf(G, { parts, W, H, D, sw, b }) {
+  const m = (v) => v / 1000, y0 = -H / 2 + b, glow = [], strips = [], seams = [];
+  const quad = (to, at, u, v, nu, nv, f) => {
+    const p = (i, j) => { const a = i / nu, c = (j / nv) ** 1.6; return [at[0] + u[0] * a + v[0] * c, at[1] + u[1] * a + v[1] * c, at[2] + u[2] * a + v[2] * c, f(a, c)]; };
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const A = p(i, j), B = p(i + 1, j), C = p(i + 1, j + 1), E = p(i, j + 1); to.push(A, B, C, A, C, E); }
+  };
+  const soft = (e, k) => 1 - Math.exp(-k * e), N = 14, shelf = parts.find((p) => p.k === 'shelf');
+  const depth = shelf ? shelf.s[2] : D - 0.03 - m(G.slidingDepth), front = (shelf ? shelf.p[2] : -m(G.slidingDepth) / 2 - 0.005) + depth / 2, back = -D / 2 + 0.003, z = front - 0.03, a = z - back;
+  G.sections.forEach((s, i) => {
+    const x = W / 2 - b - sw / 2 - i * (sw + b), L = x - sw / 2 + 0.002, board = m(G.shelfBoard);
+    const floors = [y0, ...s.shelvesAt.map((y) => y0 + m(y) + board), ...s.drawersAt.map((y) => y0 + m(y + G.drawerSpace))];
+    for (const top of [y0 + m(G.innerHeight), ...s.shelvesAt.map((y) => y0 + m(y))]) {
+      const low = Math.max(...floors.filter((y) => y < top - 0.001)), gap = top - low;
+      if (!(gap > 0.05)) continue; // a shelf that lies on a drawer
+      const ends = (u) => 0.72 + 0.28 * Math.sin(Math.PI * u), wide = sw - 0.004;
+      quad(glow, [L, top, back], [wide, 0, 0], [0, -gap, 0], 8, N, (u, v) => { const y = v * gap; return ends(u) * soft(a * y / (a * a + y * y + 0.0004) ** 1.5, 0.3); });
+      quad(glow, [L, low + 0.002, front], [wide, 0, 0], [0, 0, back - front], 8, N, (u, v) => { const q = front + v * (back - front) - z; return ends(u) * soft(gap * gap / (gap * gap + q * q) ** 1.5, 0.16); });
+      for (const X of [L, L + wide]) quad(glow, [X, top, front], [0, 0, back - front], [0, -gap, 0], N, N, (u, v) => { const y = v * gap, q = front + u * (back - front) - z; return soft(y / (y * y + q * q + 0.002), 0.1); });
+      quad(strips, [L + 0.015, top - 0.007, z - 0.007], [wide - 0.03, 0, 0], [0, 0, 0.014], 1, 1, () => 1);
+      quad(strips, [L + 0.015, top - 0.007, z + 0.007], [wide - 0.03, 0, 0], [0, 0.007, 0], 1, 1, () => 1);
+    }
+  });
+  const face = D / 2 + 0.011 + (G.slidingDepth ? 0.022 : 0) + b / 2 + 0.002;
+  for (let i = 1; i < G.doorCount; i++) quad(seams, [W / 2 - W / G.doorCount * i - 0.055, -H / 2 + 0.015, face], [0.11, 0, 0], [0, H - 0.03, 0], 44, 1, (u) => Math.min(1, 0.45 * Math.exp(-(((u - 0.5) * 9) ** 2)) + Math.exp(-(((u - 0.5) * 40) ** 2))));
+  return [glow, strips, seams].map((q, i) => {
+    const g = new T.BufferGeometry(), at = new Float32Array(q.length * 3), c = new Float32Array(q.length * 3);
+    q.forEach((p, k) => { at.set(p.slice(0, 3), k * 3); c.fill(p[3], k * 3, k * 3 + 3); });
+    g.setAttribute('position', new T.BufferAttribute(at, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3));
+    const o = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, ...(i === 1 ? {} : { blending: T.AdditiveBlending, transparent: true, depthWrite: false }) }));
+    o.renderOrder = i - 1; return o; // the glow before the doors, the light between them after
+  });
+}
+
 const ease = (x) => x * x * (3 - 2 * x), clamp = (x) => Math.min(1, Math.max(0, x));
 const OUT = [[0.1, 0.25], [0.25, 0.36], [0.36, 0.46], [0.46, 0.53], [0.49, 0.54]];
 const BACK = [[0.84, 0.92], [0.76, 0.84], [0.68, 0.76], [0.61, 0.68], [0.6, 0.66]];
@@ -71,20 +110,22 @@ export function createView() {
   const floor = new T.Mesh(new T.PlaneGeometry(40, 40), new T.ShadowMaterial({ opacity: 0.2 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   scene.add(hemi, sun, fill, floor);
   const dark = new T.MeshStandardMaterial({ color: '#2b2a26', roughness: 0.45, metalness: 0.4 });
-  let group = null, info = null, key = '', host = null, mode = {}, dirty = true, az = 0.5, azT = 0.5, zoom = 1, zoomT = 1, s = 0, sT = 0, door = 1, doorT = 1;
+  let group = null, info = null, key = '', host = null, mode = {}, dirty = true, az = 0.5, azT = 0.5, zoom = 1, zoomT = 1, s = 0, sT = 0, door = 1, doorT = 1, lit = 0, litT = 0, left = 1, leftT = 1, glow = null, clothing = [];
+  const warm = new T.Color(WARM), hot = warm.clone().lerp(new T.Color('#fff'), 0.55), off = new T.Color('#6f6d66'), oak = new T.Color(TONES.oak.c), onWood = new T.Color();
   const calm = () => document.documentElement.hasAttribute('data-still');
 
   function build(G, tone, clothes) {
     const k = JSON.stringify([G, tone, clothes]);
     if (k === key) return; key = k; dirty = true;
     if (group) { scene.remove(group); group.traverse((o) => { o.geometry?.dispose(); if (o.material && o.material !== dark) o.material.dispose(); }); }
-    group = new T.Group(); info = partsOf(G);
-    const mat = new T.MeshStandardMaterial({ map: wood(tone), roughness: 0.62 }), doorMat = mat.clone(), line = new T.LineBasicMaterial({ color: TONES[tone].g, transparent: true, opacity: 0.55 });
-    doorMat.transparent = true; const n = {};
+    group = new T.Group(); info = partsOf(G); info.G = G; glow = null; clothing = [];
+    const w = new T.Color(TONES[tone].c); for (const c of ['r', 'g', 'b']) onWood[c] = warm[c] * 0.95 * Math.min(1.2, 0.25 + 0.75 * w[c] / oak[c]);
+    const mat = new T.MeshStandardMaterial({ map: wood(tone), roughness: 0.62 }), line = new T.LineBasicMaterial({ color: TONES[tone].g, transparent: true, opacity: 0.55 });
+    const n = {};
     info.items = info.parts.map((p, i) => {
       let o;
       if (p.k === 'rod') { const g = new T.CylinderGeometry(0.0125, 0.0125, p.s[0], 16); g.rotateZ(Math.PI / 2); o = new T.Mesh(g, dark); }
-      else { const g = board(p.s, p.axis, i + 1); o = new T.Mesh(g, p.k === 'door' ? doorMat : mat); o.add(new T.LineSegments(new T.EdgesGeometry(g), line)); }
+      else { const g = board(p.s, p.axis, i + 1); o = new T.Mesh(g, p.k === 'door' ? Object.assign(mat.clone(), { transparent: true }) : mat); o.add(new T.LineSegments(new T.EdgesGeometry(g), line)); }
       o.castShadow = o.receiveShadow = true;
       if (p.k === 'door' || p.k === 'drawer') {
         const v = p.k === 'door', idx = n.door ?? 0, bar = new T.Mesh(new T.BoxGeometry(v ? 0.014 : 0.2, v ? 0.34 : 0.014, 0.022), dark);
@@ -98,12 +139,40 @@ export function createView() {
       const h = 0.62 + ((i * 7) % 5) * 0.05, c = ['#e9e4d6', '#55663a', '#8a9a86', '#b0683f', '#38424a', '#cdbf9f'][i];
       const g = new T.Mesh(new T.BoxGeometry(0.035, h, 0.4), new T.MeshStandardMaterial({ color: c, roughness: 0.95 }));
       g.position.set(p.p[0] - p.s[0] * 0.38 + i * p.s[0] * 0.105, p.p[1] - h / 2 - 0.05, p.p[2]); g.castShadow = true; group.add(g);
+      g.material.emissive.set(c).multiply(warm); g.material.emissiveIntensity = 0; clothing.push(g.material);
     }
     scene.add(group); floor.position.y = -info.H / 2 - 0.001;
   }
+  const swings = () => !!mode.swing && !info.G.slidingDepth;
+  /* Turns a door on its outer front edge, on the side away from the handle, and returns how solid it is drawn.
+     Neighbours share a hinge line, so only the two end doors may pass a right angle. A door that would stand
+     between the camera and the shelves turns to glass. */
+  function open(p) {
+    const h = p.at % 2 ? -1 : 1, end = h > 0 ? p.at === 0 : p.at === info.G.doorCount - 1, o = 1 - door, t = h * o * (end ? 2 : Math.PI / 2);
+    const x = -h * p.s[0] / 2, z = -p.s[2] / 2;
+    p.o.rotation.y = t; p.o.position.set(p.p[0] - x + x * Math.cos(t) + z * Math.sin(t), p.p[1], p.p[2] - z - x * Math.sin(t) + z * Math.cos(t));
+    const over = end ? h * -az - (2 - Math.PI / 2) : Math.abs(az);
+    return 1 - 0.85 * clamp((over - 0.08) / 0.25) * clamp(o * 2 - 0.6);
+  }
+  function shine() {
+    hemi.intensity = 2.1 * left; sun.intensity = 2.5 * left * left; fill.intensity = 0.55 * left;
+    if (lit && !glow) { glow = glowOf(info.G, info); group.add(...glow); }
+    const inside = lit * (1 - door);
+    for (const m of clothing) m.emissiveIntensity = 0.55 * inside;
+    if (!glow) return;
+    const [wash, strips, seams] = glow, gap = lit * clamp(1 - (1 - door) * 4);
+    wash.visible = inside > 0.004; wash.material.color.copy(onWood).multiplyScalar(inside);
+    strips.visible = lit > 0; strips.material.color.copy(off).multiplyScalar(left).lerp(hot, inside);
+    seams.visible = gap > 0.004; seams.material.color.copy(warm).multiplyScalar(gap);
+  }
   function pose() {
     for (const p of info.items) { const k = mode.hero ? apart(p.group, p.at, info.size[p.group], s) : 0; p.o.position.set(p.p[0] + p.v[0] * k, p.p[1] + p.v[1] * k, p.p[2] + p.v[2] * k);
-      if (p.k === 'door') { p.o.visible = mode.hero || door > 0.02; p.o.material.opacity = mode.hero ? 1 : door; p.o.castShadow = mode.hero || door > 0.9; for (const bar of p.o.children) bar.visible = mode.hero || door > 0.6; } }
+      if (p.k === 'door') {
+        const swing = swings(), see = mode.hero ? 1 : swing ? open(p) : door;
+        if (!swing) p.o.rotation.y = 0;
+        p.o.visible = see > 0.02; p.o.material.opacity = see; p.o.material.depthWrite = see > 0.9; p.o.castShadow = mode.hero || door > 0.9; for (const bar of p.o.children) bar.visible = see > 0.6;
+      } }
+    shine();
     floor.visible = !mode.hero || s < 0.1 || s > 0.92;
   }
   function render() {
@@ -111,9 +180,10 @@ export function createView() {
     const pr = Math.min(2, devicePixelRatio || 1); if (el.width !== Math.floor(w * pr) || el.height !== Math.floor(h * pr)) { R.setPixelRatio(pr); R.setSize(w, h, false); }
     pose(); cam.aspect = w / h;
     const a = mode.hero ? -(56 - 34 * s) * Math.PI / 180 : -az, tan = Math.tan(cam.fov * Math.PI / 360), side = mode.hero && w > 900 ? 0.19 : 0;
-    const need = Math.max(info.H / 2, (info.W * Math.cos(a) + info.D * Math.abs(Math.sin(a))) / 2 / (cam.aspect * (1 - side * 1.4)));
+    const out = swings() ? (1 - door) * info.W / info.G.doorCount : 0; // open doors need room, to the sides and in front
+    const need = Math.max(info.H / 2, ((info.W + out * 0.8) * Math.cos(a) + info.D * Math.abs(Math.sin(a))) / 2 / (cam.aspect * (1 - side * 1.4)));
     const wide = ease(clamp(1.35 - Math.abs(s - 0.5) / 0.32));
-    const dist = (mode.hero ? 1.6 + 0.62 * wide : 1.3) * need / tan / zoom + info.D / 2;
+    const dist = (mode.hero ? 1.6 + 0.62 * wide : 1.3) * need / tan / zoom + info.D / 2 + out * 1.2;
     cam.position.set(Math.sin(a) * dist, dist * (mode.hero ? 0.3 : 0.13), Math.cos(a) * dist);
     cam.lookAt(0, mode.hero ? -0.1 - 0.08 * wide : -0.06 * info.H, mode.hero ? 0.55 * ease(clamp(1 - Math.abs(s - 0.52) / 0.42)) : 0);
     side ? cam.setViewOffset(w, h, side * w, 0, w, h) : cam.clearViewOffset(); cam.updateProjectionMatrix();
@@ -122,11 +192,14 @@ export function createView() {
   const v3 = new T.Vector3();
   const project = (x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * host.clientWidth, (1 - v3.y) / 2 * host.clientHeight]; };
   const near = (a, b) => Math.abs(a - b) < 0.0005;
-  (function loop() {
+  let last = 0;
+  (function loop(now = 0) {
+    // Doors and light go by the clock, so a slow computer shows fewer steps and not a slower door.
+    const pace = (perSecond) => 1 - Math.exp(-perSecond * Math.min(0.25, (now - last) / 1000)), doorPace = pace(mode.swing ? 5 : 9), lightPace = pace(6); last = now;
     requestAnimationFrame(loop); if (!host || !host.isConnected || !info) return;
     if (mode.scroll) sT = mode.scroll();
-    const k = calm() ? 1 : 0.14, step = (v, t) => (near(v, t) ? t : (dirty = true, v + (t - v) * k));
-    az = step(az, azT); zoom = step(zoom, zoomT); door = step(door, doorT); s = step(s, sT);
+    const still = calm(), step = (v, t, k = 0.14) => (v === t ? t : (dirty = true, still || near(v, t) ? t : v + (t - v) * k));
+    az = step(az, azT); zoom = step(zoom, zoomT); door = step(door, doorT, doorPace); lit = step(lit, litT, lightPace); left = step(left, leftT, lightPace); s = step(s, sT);
     if (dirty) { dirty = false; render(); }
   })();
   let drag = null, moved = 0;
@@ -135,14 +208,18 @@ export function createView() {
   el.addEventListener('pointerup', (e) => {
     drag = null; if (moved > 5 || !mode.pick) return;
     const r = el.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam);
-    const hit = ray.intersectObject(group, true)[0]; if (hit) mode.pick(Math.max(0, Math.min(info.count - 1, Math.floor((info.W / 2 - hit.point.x) / (info.sw + info.b)))));
+    // Outlines count as hit from a metre away, so only solid parts are asked. Open doors are looked past.
+    const isDoor = (o) => info.items.some((p) => p.k === 'door' && (p.o === o || p.o === o.parent));
+    const hit = ray.intersectObject(group, true).find((x) => x.object.isMesh && (door > 0.5 || !isDoor(x.object))); if (hit) mode.pick(Math.max(0, Math.min(info.count - 1, Math.floor((info.W / 2 - hit.point.x) / (info.sw + info.b)))));
   });
   el.addEventListener('wheel', (e) => { if (!mode.zoom) return; e.preventDefault(); zoomT = Math.max(0.8, Math.min(2.2, zoomT * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
   el.addEventListener('keydown', (e) => { const q = { ArrowLeft: 0.15, ArrowRight: -0.15 }[e.key]; if (q && !mode.hero) { e.preventDefault(); azT = Math.max(-1.05, Math.min(1.05, azT + q)); }
     const z = { '+': 1.1, '=': 1.1, '-': 0.9 }[e.key]; if (z && mode.zoom) zoomT = Math.max(0.8, Math.min(2.2, zoomT * z)); });
   const ro = new ResizeObserver(() => { dirty = true; });
   return {
-    mount(h, m) { if (host) ro.unobserve(host); host = h; mode = m; h.prepend(el); ro.observe(h); el.style.pointerEvents = m.hero ? 'none' : ''; el.tabIndex = m.hero ? -1 : 0; azT = az = m.az ?? 0.5; zoomT = zoom = 1; doorT = door = m.doors ?? 1; dirty = true; },
+    mount(h, m) { if (host) ro.unobserve(host); host = h; mode = m; h.prepend(el); ro.observe(h); el.style.pointerEvents = m.hero ? 'none' : ''; el.tabIndex = m.hero ? -1 : 0; azT = az = m.az ?? 0.5; zoomT = zoom = 1; doorT = door = m.doors ?? 1; litT = lit = 0; leftT = left = 1; dirty = true; },
     update(G, tone, clothes, label) { build(G, tone, clothes); el.setAttribute('aria-label', label); dirty = true; },
-    turn(a) { azT = a; }, doors(v) { doorT = v; }, get info() { return info; }, get scroll() { return s; } };
+    turn(a) { azT = a; }, doors(v) { doorT = v; },
+    /** Shelf lighting in one of ROOMS, or null for daylight. */
+    light(room) { litT = room ? 1 : 0; leftT = room ? ROOMS[room].left : 1; }, get info() { return info; }, get scroll() { return s; } };
 }

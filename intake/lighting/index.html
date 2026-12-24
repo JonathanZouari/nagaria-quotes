@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>תאורת לילה בארון</title>
+<meta name="claude:search" content="Hebrew right-to-left step-by-step questionnaire for deciding how night lighting will look and behave in a 3D wardrobe planner. Nine questions with three options each; every option is rendered on a live 3D oak wardrobe with LED strips, a dimming room and doors that open. Ends with a summary to copy. Dark olive and warm light. Also: LED shelf lighting survey, feature spec wizard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1b2016;--panel:#272d20;--ink:#f4f1e6;--soft:#c3c4ae;--line:#4a523d;--lamp:#ffc987}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Assistant,Arial,sans-serif;overflow-x:clip}
+h1,h2,p,ul{margin:0}h1{font-size:22px;font-weight:700}h2{font-size:clamp(27px,3vw,36px);font-weight:600;line-height:1.12;outline:0}
+button{font:600 16px/1.3 Assistant,Arial,sans-serif;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid #868c72;background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid #8fbcff;outline-offset:2px}
+.go{background:var(--lamp);border-color:var(--lamp);color:#241a08}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:12px max(16px,2.4vw)}
+#steps{display:flex;flex-wrap:wrap;gap:4px}#steps button{min-width:44px;padding:6px;border-color:transparent;background:none;color:var(--soft)}#steps .on{color:var(--lamp);box-shadow:inset 0 -3px var(--lamp)}#steps [aria-current]{background:var(--ink);color:var(--bg)}#steps .end{padding-inline:12px}
+#status{margin-inline-start:auto;color:var(--soft);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+#stage{position:sticky;top:0;height:min(calc(100vh - 68px),860px);background:#4b5042;overflow:hidden}
+#gl{display:block;position:absolute;top:0;inset-inline:0;width:100%;height:calc(100% - 46px);touch-action:pan-y;cursor:grab;outline-offset:-4px}
+#wait{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center}
+.over{position:absolute;display:flex;flex-wrap:wrap;gap:8px;inset-inline:14px}.top{top:14px}.low{bottom:60px;align-items:end;justify-content:space-between;pointer-events:none}.low>*{pointer-events:auto}
+.light{display:inline-flex;align-items:center;gap:7px}.light svg,em svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.light[aria-pressed=true]{background:var(--lamp);border-color:var(--lamp);color:#241a08}.light.big{border-radius:30px;padding:12px 22px;font-size:18px}
+#mini{position:absolute;top:72px;inset-inline-start:14px;display:grid;gap:8px;background:#fff;color:#23291c;border-radius:10px;padding:14px}#mini .light[aria-pressed=false]{background:#fff;color:#23291c}
+#bar{position:absolute;bottom:0;inset-inline:0;background:#55663a;color:#fff;padding:10px 16px;font-weight:600;min-height:46px}
+#q{padding:26px max(16px,2.4vw) 48px;display:grid;gap:14px;align-content:start}.part{color:var(--lamp);font-weight:600}
+.cards{display:grid;gap:12px;margin-top:4px}
+.card{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);background:var(--panel);border:2px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer}.card:hover{border-color:#868c72}.card:has(:checked){border-color:var(--lamp)}.card:has(:focus-visible){outline:3px solid #8fbcff;outline-offset:2px}
+.vis{position:relative;background:#4b5042;min-height:148px}.vis canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.txt{display:grid;gap:3px;padding:12px 14px;align-content:center;font-size:16px;line-height:1.4}.name{display:flex;flex-wrap:wrap;gap:4px 9px;align-items:center;font-size:18px}.name input{width:20px;height:20px;margin:0;accent-color:var(--lamp)}.name small{font-size:14px;font-weight:600;background:var(--lamp);color:#241a08;border-radius:4px;padding:1px 7px}
+.pro,.con{color:var(--soft);padding-inline-start:18px;position:relative}.pro::before,.con::before{position:absolute;inset-inline-start:0;font-weight:700}.pro::before{content:"+";color:var(--lamp)}.con::before{content:"−"}
+.vis i{position:absolute;font-style:normal;font-size:13px;line-height:1.3;display:flex;gap:4px;align-items:center}.vis em{font-style:normal;font-weight:700;display:inline-flex;gap:3px;align-items:center;background:var(--lamp);color:#241a08;border-radius:5px;padding:3px 7px}.vis em svg{width:14px;height:14px}.vis s{width:26px;height:20px;border-radius:4px;background:#ffffffb0}
+.row{top:8px;inset-inline:8px}.corner{bottom:10px;inset-inline-end:10px}.corner em{border-radius:20px;padding:6px 11px}.vis .side{top:0;bottom:0;inset-inline-start:0;width:46%;background:#fff;color:#23291c;flex-direction:column;align-items:start!important;justify-content:center;padding:8px}.vis .side s{background:#d3d1ba;width:80%;height:9px}.foot{bottom:0;inset-inline:0;background:#55663a;color:#fff;padding:7px 9px;font-weight:600}
+.free{display:grid;gap:6px;color:var(--soft)}textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid #868c72;border-radius:6px;padding:10px 12px;width:100%;resize:vertical}
+.nav{display:flex;justify-content:space-between;gap:12px}
+.sum{list-style:none;padding:0;border-top:1px solid var(--line)}.sum li{border-bottom:1px solid var(--line)}.sum button{width:100%;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:2px 14px;text-align:start;border:0;background:none;border-radius:0;padding:11px 4px;font-weight:400}.sum button:hover{background:var(--panel)}.sum b{color:var(--lamp)}.sum .no{color:var(--soft);font-weight:400}.sum em{grid-column:1/-1;color:var(--soft);font-style:normal;white-space:pre-line;overflow-wrap:anywhere}
+.set{background:var(--panel);padding:36px max(16px,2.4vw);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:24px 48px}.set h2{font-size:24px;margin-bottom:10px}.set ul{padding-inline-start:20px}.set li{margin-bottom:6px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#stage{position:relative;height:min(56vh,440px)}}
+@media(max-width:480px){.card{grid-template-columns:minmax(0,1fr)}.vis{aspect-ratio:16/10}}
+</style>
+</head>
+<body>
+<header><h1>תאורת לילה בארון</h1><nav id="steps" aria-label="שאלות"></nav><span id="status" role="status"></span></header>
+<main>
+<section id="stage" aria-label="הדגם">
+<canvas id="gl" tabindex="0" role="img" aria-label="ארון אלון בתלת־ממד עם תאורה מתחת למדפים. החצים מסובבים."></canvas><div id="wait">טוען את הארון…</div>
+<div class="over top"><span id="tools"></span><button type="button" id="doors"></button><button type="button" id="replay">הצגה מחדש</button></div>
+<div id="mini" hidden></div><div class="over low"><span id="calm" hidden>התנועה כבויה לפי הגדרות המחשב שלכם</span><span id="float"></span></div>
+<div id="bar"></div></section>
+<section id="q" aria-label="השאלה"></section>
+</main>
+<section class="set"><div><h2>מה כבר סגור, לפי הבקשה</h2><ul><li>מתג "תאורה" במסך התכנון, פסי LED חמים מתחת למדפים וחדר שמתעמעם.</li><li>כשדלת נפתחת, האור בתוכה נדלק בהדרגה.</li><li>מי שכיבה תנועה, במחשב או בתפריט הנגישות, יראה את האור נדלק מיד, בלי אנימציה.</li></ul></div>
+<div><h2>איך שומרים על מהירות</h2><ul><li>הזוהר מצויר מראש על הלוחות, בלי הצללות נוספות. כך זה עובד גם בדגם כאן.</li><li>לפני הסיום נמדוד FPS במחשב נייד רגיל, עם תאורה ובלעדיה, ונשווה.</li></ul></div>
+<div><h2>מה הדגם לא מראה</h2><ul><li>הבגדים והארון הם לדוגמה, ועוצמת האור היא הדמיה.</li><li>דלתות הזזה לא מופיעות כאן. הן יקבלו את אותו אור, עם תנועת הזזה.</li></ul></div></section>
+<script type="module" src="app.js"></script>
+</body>
+</html>
