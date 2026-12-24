@@ -36,7 +36,7 @@ def make_session(now: float | None = None) -> str:
 
 def session_ok(value: str | None, now: float | None = None) -> bool:
     exp, _, mac = (value or "").partition(".")
-    if not (exp.isascii() and exp.isdigit()) or int(exp) <= (now or time.time()):
+    if len(exp) > 12 or not (exp.isascii() and exp.isdigit()) or int(exp) <= (now or time.time()):
         return False
     return hmac.compare_digest(mac.encode(), _sign(exp).encode())
 

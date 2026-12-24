@@ -21,7 +21,7 @@ def submitted(api):
 
 
 def quote(p, **x):
-    return {"lines": p["lines"], "marginPct": p["margin_pct"], "note": "", **x}
+    return {"version": p["updated_at"], "lines": p["lines"], "marginPct": p["margin_pct"], "note": "", **x}
 
 
 def test_health(api):
@@ -51,8 +51,8 @@ def test_a_changed_price_cannot_be_approved(owner):
     url, admin = submitted(owner)
     p = owner.get(admin).json()
     owner.post(admin + "/send", json=quote(p))
-    owner.post(admin + "/reopen")
-    owner.post(admin + "/send", json=quote(p, marginPct=50))
+    p2 = owner.post(admin + "/reopen").json()
+    assert owner.post(admin + "/send", json=quote(p2, marginPct=50)).status_code == 200
     r = owner.post(url + "/approve", json={"total": p["total"]})
     assert r.status_code == 409 and "התעדכנה" in r.json()["error"]
 
@@ -65,6 +65,30 @@ def test_design_is_locked_until_changes_are_asked(owner):
     assert owner.post(url + "/changes", json={"text": "עוד מגירה"}).json()["status"] == "changes"
     assert act(owner, url, type="set", patch={"width": 2000}).json()["design"]["width"] == 2000
     assert owner.post(url + "/submit", json={}).json()["status"] == "waiting"
+
+
+def test_an_old_price_is_never_sent_for_a_new_design(owner):
+    url, admin = submitted(owner)
+    owner.post(admin + "/send", json=quote(owner.get(admin).json()))
+    asked = owner.post(url + "/changes", json={"text": "רחב יותר"})
+    stale = owner.get(admin).json()
+    assert asked.json()["status"] == stale["status"] == "changes" and stale["lines"]
+    act(owner, url, type="set", patch={"width": 5000})
+    fresh = owner.get(admin).json()
+    assert fresh["lines"] is None and fresh["total"] is None
+    for version in (stale["updated_at"], fresh["updated_at"]):
+        assert owner.post(admin + "/send", json={**quote(stale), "version": version}).status_code == 409
+    owner.post(url + "/submit", json={})
+    assert owner.post(admin + "/send", json=quote(stale)).status_code == 409
+
+
+def test_odd_input_is_refused_without_a_crash(owner):
+    assert owner.post("/api/projects", json={"name": "a\x00b", "phone": "0501234567", "consent": True}).status_code == 422
+    url, admin = submitted(owner)
+    huge = [{"label": "x", "qty": 100_000, "unitPrice": 1_000_000}]
+    assert owner.put(admin + "/quote", json=quote(owner.get(admin).json(), lines=huge)).status_code == 422
+    owner.cookies.set("owner", "9" * 5000 + ".x")
+    assert owner.get("/api/admin/projects").status_code == 401
 
 
 def test_submit_checks(api):
@@ -112,6 +136,7 @@ def test_settings_change_prices_and_missing_price_blocks_sending(owner):
     assert save(rules={**rules, "maxHinged": 0}).status_code == 409
     assert save(prices={**prices, "rod": -1}).status_code == 409
     assert save(prices={"rod": 1}).status_code == 409
+    assert save(prices={**prices, "vatPct": None}).status_code == 409
     assert save(prices={**prices, "rod": None}).status_code == 200
     url, admin = submitted(owner)
     assert owner.get(url).json()["range"] is None

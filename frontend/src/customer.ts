@@ -1,27 +1,35 @@
 import { api, type Action, type CustomerProject, type Design } from './api';
 import { PRIVACY } from './home';
-import { $, cm, dl, DOORS, draw, esc, facts, FINISHES, issueNotes, MATERIALS, money, mount, nav, range, toast, val, view, type Handlers } from './ui';
+import { $, cm, dl, DOORS, draw, esc, facts, FINISHES, issueNotes, MATERIALS, money, mount, nav, range, samePage, toast, val, view, type Handlers } from './ui';
 import { TONES } from './view3d.js';
 
 let P: CustomerProject, url = '', past: Design[] = [], cell = 0, doors = 0, error: { id: string; text: string; value: string } | null = null, hot = '', hotTimer = 0;
 
 export async function customer(token: string): Promise<Handlers> {
-  url = '/p/' + token; past = []; cell = 0; doors = 0; error = null;
-  P = await api('GET', url);
+  const current = samePage(), path = '/p/' + token, loaded = await api<CustomerProject>('GET', path);
+  if (!current()) return {};
+  url = path; P = loaded; past = []; cell = 0; doors = 0; error = null; typing = '';
   return screen();
 }
 let handlers: Handlers = {};
 /** One set of listeners that always points at the screen now showing. */
 const live: Handlers = { click: (e) => handlers.click?.(e), change: (e) => handlers.change?.(e), submit: (e) => handlers.submit?.(e) };
 function show(next: () => Handlers): Handlers { scrollTo(0, 0); handlers = next(); return live; }
-function screen(): Handlers {
+function callButton() {
   nav(P.consent && P.status !== 'rejected' ? `<button type="button" class="end" id="call" ${P.callAsked ? 'disabled' : ''}>${P.callAsked ? 'נחזור אליכם בטלפון' : 'רוצים שנתקשר?'}</button>` : '');
-  document.getElementById('call')?.addEventListener('click', () => send('/call', {}, 'קיבלנו. נחזור אליכם בטלפון.'));
+  document.getElementById('call')?.addEventListener('click', async () => {
+    // Only the button changes, so whatever is typed on the page stays.
+    try { P = { ...P, callAsked: (await api<CustomerProject>('POST', url + '/call', {})).callAsked }; callButton(); toast('קיבלנו. נחזור אליכם בטלפון.'); } catch (e) { toast((e as Error).message); }
+  });
+}
+function screen(): Handlers {
+  callButton();
   if (!P.consent) return show(consent);
   return show({ draft: plan, changes: plan, waiting, rejected: waiting, sent: quote, approved: quote }[P.status]);
 }
 async function send(path: string, body: object, done = '') {
-  try { P = await api('POST', url + path, body); screen(); if (done) toast(done); } catch (e) { toast((e as Error).message); }
+  const current = samePage();
+  try { const next = await api<CustomerProject>('POST', url + path, body); if (!current()) return; P = next; screen(); if (done) toast(done); } catch (e) { toast((e as Error).message); }
 }
 
 function consent(): Handlers {
@@ -42,16 +50,22 @@ const notes = (match: RegExp) => P.issues.map((x, i) => (match.test(x.code) ? `<
 /* Changes run one after another, each on the result of the one before, so fast clicks are never lost. */
 let line: Promise<unknown> = Promise.resolve();
 function change(make: () => Action | Design, id = '', undo = false) {
+  const current = samePage();
   line = line.then(async () => {
-    const before = P.design, what = make();
+    if (!current()) return;
+    const before = P.design;
     try {
-      P = 'type' in what ? await api('POST', url + '/action', what) : await api('PUT', url + '/design', what);
+      const what = make();
+      const next: CustomerProject = 'type' in what ? await api('POST', url + '/action', what) : await api('PUT', url + '/design', what);
+      if (!current()) return;
+      P = next;
       error = null;
       if (!undo) past = [...past, before].slice(-30);
       cell = Math.min(cell, P.design.sections.length - 1);
     } catch (e) {
       const text = (e as Error).message;
-      if (isNum(id) || id === 'count' || /^(shelves|drawers)\d/.test(id)) error = { id, text, value: val('#' + id) }; else toast(text);
+      const field = document.getElementById(id) as HTMLInputElement | null;
+      if (field) error = { id, text, value: field.value }; else toast(text);
     }
     if (document.getElementById('panel')) panel();
   });
@@ -60,7 +74,10 @@ function change(make: () => Action | Design, id = '', undo = false) {
 function valueOf(id: string, d: Design): number {
   if (isNum(id)) return d[id] / 10;
   const m = /^(shelves|drawers)(\d+)$/.exec(id);
-  return m ? d.sections[+m[2]][m[1] as 'shelves' | 'drawers'] : d.sections.length;
+  if (!m) return d.sections.length;
+  const s = d.sections[+m[2]];
+  if (!s) throw new Error('התא הזה כבר הוסר.');
+  return s[m[1] as 'shelves' | 'drawers'];
 }
 function numberAction(id: string, v: number): Action {
   if (isNum(id)) return { type: 'set', patch: { [id]: Math.round(v * 10) } };
@@ -69,7 +86,17 @@ function numberAction(id: string, v: number): Action {
 }
 function mark(id: string) { if (!isNum(id)) return; hot = id; clearTimeout(hotTimer); hotTimer = window.setTimeout(() => { hot = ''; draw(P); }, 1500); }
 
+/* The panel is rebuilt after every answer, but never under a finger or over a half-typed number. */
+let typing = '', held = false, waitingToDraw = false;
+addEventListener('pointerdown', () => { held = true; }, true);
+for (const up of ['pointerup', 'pointercancel']) addEventListener(up, () => { held = false; catchUp(); }, true);
+function catchUp() { if (waitingToDraw) setTimeout(() => { if (waitingToDraw && document.getElementById('panel')) panel(); }); }
+
 function panel() {
+  $('#pricebar strong').innerHTML = range(P); $<HTMLButtonElement>('#undo').disabled = !past.length;
+  draw(P);
+  waitingToDraw = held || typing !== '';
+  if (waitingToDraw) return;
   const d = P.design, focused = document.activeElement as HTMLElement | null, step = focused?.dataset.step, id = focused?.id, p = $('#panel'), top = p.scrollTop;
   p.innerHTML = `<section><h3>מידות</h3>${Object.entries(NUMS).map(([k, t]) => num(k, t, cm(d[k as keyof typeof NUMS]), 'ס״מ, משוערת')).join('')}${notes(/^(tall|hang)$/)}</section>
 <section><h3>דלתות</h3>${seg('doors', DOORS)}${notes(/^sliding$/)}</section>
@@ -79,8 +106,6 @@ ${d.sections.map((s, i) => `<div class="cell${cell === i ? ' on' : ''}" id="cell
 <section style="border:0"><h3>פרזול</h3><label class="chk"><input type="checkbox" id="softClose" ${d.softClose ? 'checked' : ''}>טריקה שקטה לדלתות ולמגירות</label><label class="chk"><input type="checkbox" id="thickShelves" ${d.thickShelves ? 'checked' : ''}>מדפים מחוזקים</label></section>`;
   p.scrollTop = top;
   (step ? p.querySelector<HTMLElement>(`[data-step="${step}"]`) : id ? document.getElementById(id) : null)?.focus({ preventScroll: true });
-  $('#pricebar strong').innerHTML = range(P); $<HTMLButtonElement>('#undo').disabled = !past.length;
-  draw(P);
 }
 function dims(project: (x: number, y: number, z: number) => [number, number]) {
   const svg = document.querySelector('.dims'), i = view?.info; if (!svg || !i) return;
@@ -100,7 +125,9 @@ function plan(): Handlers {
   $('#app').innerHTML = `<div class="plan"><div id="panel"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar" aria-live="polite"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
   const setDoors = (v: number) => { doors = v; view?.doors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
   mount($('#stage'), { doors, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, P);
-  setDoors(doors); panel();
+  typing = ''; setDoors(doors); panel();
+  $('#panel').addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if ('num' in t.dataset) typing = t.id; });
+  $('#panel').addEventListener('focusout', () => { typing = ''; catchUp(); });
   return {
     click(e) {
       const b = (e.target as HTMLElement).closest('button'); if (!b) return;
@@ -111,12 +138,13 @@ function plan(): Handlers {
       else if (D.fix) { const [i, j] = D.fix.split(':').map(Number), { action } = P.issues[i].fixes[j]; void change(() => action); }
       else if (D.turn) view?.turn(+D.turn);
       else if (b.id === 'doors') setDoors(doors ? 0 : 1);
-      else if (b.id === 'undo' && past.length) void change(() => { const last = past.at(-1)!; past = past.slice(0, -1); return last; }, '', true);
-      else if (b.id === 'next') void line.then(() => show(summary));
+      else if (b.id === 'undo' && past.length) void change(() => { const last = past.at(-1)!; past = past.slice(0, -1); const { address, floor, elevator, targetDate, budget, budgetUnknown, notes: text } = P.design; return { ...last, address, floor, elevator, targetDate, budget, budgetUnknown, notes: text }; }, '', true);
+      else if (b.id === 'next') void line.then(() => { if (error) toast(error.text); else show(summary); });
     },
     change(e) {
       const t = e.target as HTMLInputElement;
       if ('num' in t.dataset) {
+        typing = '';
         const v = parseFloat(t.value.replace(',', '.'));
         if (!Number.isFinite(v)) { error = { id: t.id, text: 'צריך להקליד מספר', value: t.value }; panel(); return; }
         mark(t.id); void change(() => numberAction(t.id, v), t.id);

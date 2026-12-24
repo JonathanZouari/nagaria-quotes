@@ -31,8 +31,14 @@ test('from planning to an approved quote', async ({ page, browser }) => {
   await page.click('#doors'); await shot(page, 'plan');
   await page.reload(); await expect(page.locator('#width')).toHaveValue('300');
 
+  await page.fill('#count', '4'); await page.press('#count', 'Enter'); await expect(page.locator('#shelves3')).toBeVisible();
+  await page.evaluate(() => { for (const s of ['count:-1', 'shelves3:1', 'height:-1']) document.querySelector<HTMLElement>(`[data-step="${s}"]`)!.click(); });
+  await expect(page.locator('#height')).toHaveValue('239'); await expect(page.locator('#count')).toHaveValue('3');
+  await page.fill('#width', '290'); await page.press('#width', 'Tab'); await page.locator('#height').pressSequentially('2', { delay: 20 }); await page.waitForTimeout(700);
+  await expect(page.locator('#height')).not.toHaveValue('239'); await page.fill('#height', '240'); await page.press('#height', 'Enter');
   await page.click('#next');
   await page.fill('#address', 'הרצל 12, רמת גן'); await page.fill('#floor', '2'); await page.fill('#targetDate', 'מרץ');
+  await page.click('#call'); await expect(page.locator('#call')).toBeDisabled(); await expect(page.locator('#address')).toHaveValue('הרצל 12, רמת גן');
   await shot(page, 'summary');
   await page.click('.go'); await expect(page.locator('h2')).toContainText('קיבלנו');
 

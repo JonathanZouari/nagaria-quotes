@@ -26,6 +26,8 @@ def save_settings(prices: dict[str, Any], rules: dict[str, Any]) -> None:
           and all(_number(v, 10_000) and v == int(v) for v in rules.values()))
     if not ok:
         raise UserError("יש ערך לא תקין. צריך מספרים חיוביים בלבד.")
+    if prices["vatPct"] is None or prices["marginPct"] is None:
+        raise UserError("חייבים למלא אחוז מע״מ ואחוז רווח.")
     if any(rules[k] < 1 for k in _NOT_ZERO):
         raise UserError("עובי, אורך ורוחב בכללי הנגרות חייבים להיות גדולים מאפס.")
     query("""insert into settings (key, value) values ('prices', %(p)s), ('rules', %(r)s)

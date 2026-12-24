@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Any
 from uuid import UUID
 
+import psycopg
 from fastapi import APIRouter, Cookie, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -35,6 +36,9 @@ def _error(status: int, message: str) -> JSONResponse:
 
 
 app.exception_handler(UserError)(lambda _, e: _error(409, str(e)))
+# The database refused a value: a NUL character, or a sum too large for its column.
+app.exception_handler(psycopg.DataError)(lambda _, e: _error(422, "יש ערך לא תקין."))
+app.exception_handler(UnicodeError)(lambda _, e: _error(422, "יש ערך לא תקין."))
 app.exception_handler(RequestValidationError)(lambda _, e: _error(422, "יש ערך לא תקין."))
 app.exception_handler(HTTPException)(lambda _, e: _error(e.status_code, str(e.detail)))
 
@@ -73,7 +77,7 @@ def owner_view(p: dict[str, Any]) -> dict[str, Any]:
     rules, prices = get_settings()
     lines = p["lines"] and [{**x, "total": line_total(x)} for x in p["lines"]]
     keep = ("id", "token", "name", "phone", "status", "margin_pct", "vat_pct", "total", "owner_note", "customer_note",
-            "measure_request", "call_reason", "waiting_since", "created_at")
+            "measure_request", "call_reason", "waiting_since", "created_at", "updated_at")
     return {**{k: p[k] for k in keep}, **drawing(design), "lines": lines,
             "sums": lines and totals(lines, p["margin_pct"], p["vat_pct"]),
             "gap": None if p["total"] is None else sanity_gap(design, rules, prices, p["total"])}

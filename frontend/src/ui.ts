@@ -13,6 +13,11 @@ export const DOORS = { hinged: 'דלתות פתיחה', sliding: 'דלתות ה�
 export const STATUS: Record<Status, string> = { draft: 'בתכנון', waiting: 'ממתין לך', sent: 'נשלח', changes: 'התבקש שינוי', approved: 'אושר', rejected: 'נדחה' };
 export const waLink = (phone: string, text: string) => `https://wa.me/972${phone.slice(1)}?text=${encodeURIComponent(text)}`;
 
+/* Every page change takes a new number. Work that started on an older page must not draw over the new one. */
+let page = 0;
+export const newPage = () => ++page;
+export const samePage = () => { const mine = page; return () => mine === page; };
+
 let timer = 0;
 export function toast(text: string) {
   document.getElementById('toast')?.remove();

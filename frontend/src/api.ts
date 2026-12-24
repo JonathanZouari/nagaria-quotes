@@ -20,7 +20,7 @@ export interface CustomerProject extends Drawing { name: string; status: Status;
 export interface Line { label: string; qty: number; unitPrice: number | null; total: number }
 export interface OwnerProject extends Drawing {
   id: string; token: string; name: string; phone: string; status: Status; margin_pct: number | null; vat_pct: number | null; total: number | null;
-  owner_note: string; customer_note: string; measure_request: string; call_reason: string; waiting_since: string | null;
+  owner_note: string; customer_note: string; measure_request: string; call_reason: string; waiting_since: string | null; updated_at: string;
   lines: Line[] | null; sums: { cost: number; profit: number; vat: number; total: number } | null; gap: number | null;
 }
 export interface QueueRow { id: string; name: string; status: Status; call_reason: string; waiting_since: string | null; created_at: string; width: number }

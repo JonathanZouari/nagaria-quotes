@@ -3,18 +3,19 @@ import { ApiError } from './api';
 import { customer } from './customer';
 import { home } from './home';
 import { login, owner, settings } from './owner';
-import { $, esc, go, nav, type Handlers } from './ui';
+import { $, esc, go, nav, newPage, samePage, type Handlers } from './ui';
 
-let on: Handlers = {}, turn = 0;
+let on: Handlers = {};
 async function route() {
-  const mine = ++turn, [area = '', a = '', b = ''] = location.pathname.split('/').filter(Boolean);
+  newPage();
+  const current = samePage(), [area = '', a = '', b = ''] = location.pathname.split('/').filter(Boolean);
   on = {}; scrollTo(0, 0);
   try {
     const next = area === '' ? home() : area === 'p' && a ? await customer(a) : area === 'admin' ? await (a === 'settings' ? settings() : owner(a === 'p' && b ? b : undefined)) : null;
-    if (mine !== turn) return;
+    if (!current()) return;
     if (next) on = next; else lost('הדף לא נמצא.');
   } catch (e) {
-    if (mine !== turn) return;
+    if (!current()) return;
     if (e instanceof ApiError && e.status === 401) on = login(); else lost((e as Error).message);
   }
 }

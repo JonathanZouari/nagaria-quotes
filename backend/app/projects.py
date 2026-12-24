@@ -2,6 +2,7 @@
 Every write names the statuses it is allowed from, so a stale screen cannot overwrite newer state."""
 import re
 import secrets
+from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -17,7 +18,7 @@ from .settings import get_settings
 Row = dict[str, Any]
 CLOSED = "ההצעה כבר נשלחה לנגרייה, ולכן אי אפשר לשנות אותה עכשיו. רעננו את הדף."
 NOT_FOUND = "הקישור לא נמצא."
-NOT_EDITABLE = "אי אפשר לערוך את ההצעה במצב הנוכחי שלה. רעננו את הדף."
+NOT_EDITABLE = "הפנייה השתנתה מאז שפתחת אותה. צריך לרענן את הדף."
 
 
 class QuoteLine(BaseModel):
@@ -27,6 +28,7 @@ class QuoteLine(BaseModel):
 
 
 class QuoteInput(BaseModel):
+    version: datetime  # updated_at of the request the owner was looking at
     lines: Annotated[list[QuoteLine], Field(min_length=1, max_length=60)]
     marginPct: Annotated[float, Field(ge=0, le=500, allow_inf_nan=False)]
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
@@ -84,8 +86,9 @@ def give_consent(token: str) -> Row:
 
 
 def save_design(token: str, design: Design) -> Row:
+    # The old price belongs to the old design; submitting calculates a new one.
     return _change(
-        """update projects set design = %(design)s, updated_at = now()
+        """update projects set design = %(design)s, lines = null, total = null, updated_at = now()
            where token = %(token)s and consent_at is not null and status in ('draft', 'changes') returning *""",
         {"token": token, "design": Jsonb(design.data())}, CLOSED)
 
@@ -155,8 +158,9 @@ def save_quote(id: UUID, quote: QuoteInput, send: bool) -> Row:
              status = case when %(send)s then 'sent' else status end,
              sent_at = case when %(send)s then now() else sent_at end,
              waiting_since = case when %(send)s and call_reason = '' then null else waiting_since end
-           where id = %(id)s and status in ('waiting', 'changes') returning *""",
-        {"id": id, "lines": Jsonb(lines), "margin": quote.marginPct, "total": None if missing else total,
+           where id = %(id)s and status in ('waiting', 'changes') and lines is not null and updated_at = %(version)s
+           returning *""",
+        {"id": id, "version": quote.version, "lines": Jsonb(lines), "margin": quote.marginPct, "total": None if missing else total,
          "note": quote.note, "send": send}, NOT_EDITABLE)
 
 

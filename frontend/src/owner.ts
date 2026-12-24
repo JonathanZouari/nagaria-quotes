@@ -1,6 +1,6 @@
 import QRCode from 'qrcode';
 import { api, type OwnerProject, type QueueRow, type Setting } from './api';
-import { $, cm, dl, esc, facts, go, issueNotes, money, mount, nav, STATUS, toast, val, waLink, type Handlers } from './ui';
+import { $, cm, dl, esc, facts, go, issueNotes, money, mount, nav, samePage, STATUS, toast, val, waLink, type Handlers } from './ui';
 
 const linkOf = (p: OwnerProject) => `${location.origin}/p/${p.token}`;
 const waits = (r: QueueRow) => (r.waiting_since ? Date.now() - Date.parse(r.waiting_since) : -1);
@@ -21,9 +21,11 @@ export function login(): Handlers {
 }
 
 export async function owner(id?: string): Promise<Handlers> {
+  const current = samePage();
   const rows = (await api<QueueRow[]>('GET', '/admin/projects')).sort((a, b) => waits(b) - waits(a));
   const next = id ?? rows.find((r) => r.waiting_since)?.id;
   let p = next ? await api<OwnerProject>('GET', '/admin/projects/' + next) : null;
+  if (!current()) return {};
   ownerNav('queue');
   $('#app').innerHTML = `<div class="own"><aside class="queue"><h3>פניות (${rows.length})</h3><ul>${rows.map((r) => `<li class="${r.id === next ? 'on' : ''}"><a href="/admin/p/${r.id}"><b>${esc(r.name)}</b>${waits(r) > 864e5 ? '<span class="tag late">באיחור</span>' : `<span class="tag">${r.call_reason ? 'לחזור בטלפון' : STATUS[r.status]}</span>`}<span class="small muted">ארון ${cm(r.width)}, ${ago(r.waiting_since ?? r.created_at)}</span></a></li>`).join('')}</ul>
 <form id="new" style="display:grid;gap:10px;margin-top:22px"><h3>פנייה חדשה</h3><label class="f">שם<input id="n-name" required minlength="2" maxlength="80"></label><label class="f">טלפון<input id="n-phone" type="tel" required maxlength="40"></label><button>פתיחה וקבלת קישור</button></form></aside><div id="task"></div></div>`;
@@ -61,17 +63,19 @@ ${p.lines ? `<div class="scroll"><table><thead><tr><th>סעיף</th><th>כמות
     click(e) {
       const b = (e.target as HTMLElement).closest('button'); if (!b || !p) return;
       const path = '/admin/projects/' + p.id;
-      if (b.id === 'send') run(async () => { p = await api('POST', path + '/send', body()); await render(); toast('ההצעה אושרה. עכשיו שולחים ללקוח את הקישור בוואטסאפ.'); });
-      if (b.dataset.do) run(async () => { await api('POST', `${path}/${b.dataset.do}`); go('/admin/p/' + p!.id); });
+      if (b.id === 'send') { const sent = body(); run(async () => { p = await api('POST', path + '/send', { ...sent, version: p!.updated_at }); if (!current()) return; await render(); toast('ההצעה אושרה. עכשיו שולחים ללקוח את הקישור בוואטסאפ.'); }); }
+      if (b.dataset.do) run(async () => { await api('POST', `${path}/${b.dataset.do}`); if (current()) go('/admin/p/' + p!.id); });
     },
-    change(e) { if ((e.target as HTMLElement).closest('#task') && editable()) run(async () => { p = await api('PUT', `/admin/projects/${p!.id}/quote`, body()); sums(); }); },
+    change(e) { if (!(e.target as HTMLElement).closest('#task') || !editable()) return; const edit = body(); run(async () => { p = await api('PUT', `/admin/projects/${p!.id}/quote`, { ...edit, version: p!.updated_at }); if (current()) sums(); }); },
     submit() { run(async () => { const made = await api<OwnerProject>('POST', '/admin/projects', { name: val('#n-name'), phone: val('#n-phone') }); go('/admin/p/' + made.id); toast('הפנייה נפתחה. אפשר לשלוח ללקוח את הקישור.'); }); },
   };
 }
 
 export async function settings(): Promise<Handlers> {
+  const current = samePage();
   type All = { prices: Setting[]; rules: Setting[] };
   const all = await api<All>('GET', '/admin/settings');
+  if (!current()) return {};
   ownerNav('settings');
   const table = (kind: keyof All, title: string) => `<div><h3>${title}</h3><table>${all[kind].map((s) => `<tr><td><label for="${kind}-${s.key}">${s.label}</label></td><td class="small muted">${s.unit}</td><td><input id="${kind}-${s.key}" type="number" step="any" min="0" value="${s.value ?? ''}" ${kind === 'rules' ? 'required' : ''}></td></tr>`).join('')}</table></div>`;
   $('#app').innerHTML = `<form class="in"><div style="padding-top:36px"><h2>מחירון וכללים</h2><p class="note" style="max-width:760px">מחירי ההתחלה הם הערכה בלבד. צריך לעבור עליהם לפני הצעה אמיתית. שדה מחיר ריק מסתיר מהלקוח את הטווח.</p></div><div class="two">${table('prices', 'מחירון, לפני מע״מ')}${table('rules', 'כללי נגרות, במ״מ')}</div><button class="go" style="position:sticky;bottom:20px;margin-bottom:40px">שמירה</button></form>`;
