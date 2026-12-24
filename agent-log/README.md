@@ -18,5 +18,6 @@ Date · branch · PR
 
 ## Entries
 
+- [2026-12-24 Synthetic data](2026-12-24-synthetic-data.md)
 - [2026-12-24 Working rules and this log](2026-12-24-agent-workflow.md)
 - [2026-12-24 First version, from questionnaire to production](2026-12-24-first-version.md)
