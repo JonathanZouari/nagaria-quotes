@@ -40,7 +40,7 @@ npm install && BACKEND_URL=http://localhost:8010 npm run dev -- --port 5180   # 
 ## Invented customers for the development site
 
 ```bash
-cd backend && railway run --service backend --environment development .venv/Scripts/python seed.py
+cd backend && railway run --service backend --environment development '.venv\Scripts\python' seed.py
 ```
 
 Adds 24 requests in every status, priced by the real rules. Running it again replaces only its own rows (phones starting with `0500000`).
