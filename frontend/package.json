@@ -1,0 +1,21 @@
+{
+  "name": "nagaria-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "qrcode": "1.5.4",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/qrcode": "1.5.6",
+    "@types/three": "0.188.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.6"
+  }
+}

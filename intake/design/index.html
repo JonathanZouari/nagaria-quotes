@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>אפיון עיצוב לנגרייה</title>
+<meta name="claude:search" content="Hebrew right-to-left visual questionnaire for choosing the design of a wardrobe-planning app. Twenty questions; every option is drawn as a small desktop browser window or a 3D render, with a pro and a con, a free-text box and a microphone. One part has a live 3D wardrobe that explodes and reassembles with a slider. Yellow tape-measure progress bar. Also: design survey, style picker, exploded view configurator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@500;800&family=Rubik:wght@400;700&family=Secular+One&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header><div class="in">
+<h1>איך האפליקציה תיראה?</h1>
+<p>20 שאלות עיצוב לאתר במסך מחשב. בכל שאלה בחרו אפשרות אחת לפי הציור, היתרון והחיסרון. רוצים שילוב או משהו אחר? הקלידו, או לחצו על המיקרופון ודברו.</p>
+<p>הציורים מתעדכנים לפי מה שכבר בחרתם, כך שהעיצוב נבנה מול העיניים.</p>
+<p id="nomicnote" hidden>הדפדפן הזה לא תומך בהקלטה. כדי לדבר במקום להקליד, פתחו את הדף ב־Chrome.</p>
+</div></header>
+<nav aria-label="מעבר בין שאלות"><div id="tape"></div>
+<div id="bar" class="in"><span id="count"></span><span id="status" role="status">טוען תשובות…</span></div></nav>
+<main id="main"></main>
+<footer><div class="in">
+<h2>סיימתם?</h2>
+<p>חזרו לשיחה עם Claude וכתבו "סיימתי עיצוב". אם למעלה כתוב שהתשובות לא נשמרו בענן, העתיקו אותן מכאן והדביקו בשיחה.</p>
+<button id="copy" type="button">העתקת כל התשובות</button> <span id="copied" role="status"></span>
+<textarea id="out" readonly hidden aria-label="כל התשובות כטקסט"></textarea>
+</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="questions.js"></script>
+<script src="mock.js"></script>
+<script src="three-view.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

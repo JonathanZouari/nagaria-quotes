@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>אפיון אפליקציה לנגרייה</title>
+<meta name="claude:search" content="Hebrew right-to-left questionnaire for scoping a carpentry shop's quoting app with a voice AI agent. Twenty multiple-choice questions, each with a free-text box and a microphone for dictating. Yellow tape-measure progress bar on top; answers save as you go and can be copied. Also: intake form, discovery survey, requirements questionnaire.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#2b1a12);--ink:light-dark(#24150d,#fbf1e6);--soft:light-dark(#6a5548,#d3bba9);--line:light-dark(#cdbfb5,#6d5140);--field:light-dark(#ffffff,#38241a);--tape:#ffd21f;--tapeink:#24150d;--red:#c9211a;--err:light-dark(#b01710,#ffb0a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:110px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,Arial,sans-serif;overflow-x:clip}
+h1,h2,legend{font-family:"Secular One",Assistant,Arial,sans-serif;font-weight:400;line-height:1.15;margin:0}
+.in{max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--tape);color:var(--tapeink);padding-block:clamp(28px,5vw,56px) 24px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05}
+header p{max-width:62ch;margin:14px 0 0}
+nav{position:sticky;top:0;z-index:2;background:var(--tape);color:var(--tapeink);border-bottom:3px solid var(--tapeink)}
+#tape{display:flex;overflow-x:auto;max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}
+#tape a{flex:1 0 44px;height:62px;display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none;font:20px "Secular One",Arial,sans-serif;border-inline-start:2px solid var(--tapeink);
+background:repeating-linear-gradient(to left,var(--tapeink) 0 1px,transparent 1px 20%) bottom/100% 12px no-repeat}
+#tape a:last-child{border-inline-end:2px solid var(--tapeink)}
+#tape a.on{background-color:var(--red);color:#fff}
+#bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 20px;font-size:15px;font-weight:600;padding-block:5px}
+h2{font-size:30px;margin-top:56px}
+fieldset{border:0;border-top:1px solid var(--line);margin:22px 0 0;padding:22px 0 14px}
+legend{float:right;width:100%;font-size:22px;padding:0;margin-bottom:14px}
+legend+*{clear:both}
+.opts{display:flex;flex-wrap:wrap;gap:10px}
+.opts label{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 14px;border:1.5px solid var(--line);border-radius:6px;background:var(--field);cursor:pointer}
+.opts label:hover{border-color:var(--ink)}
+.opts label:has(:checked){background:var(--tape);color:var(--tapeink);border-color:var(--tapeink);font-weight:600}
+.opts input{width:20px;height:20px;margin:0;flex:none;accent-color:#24150d}
+.say{display:flex;gap:10px;margin-top:14px;align-items:stretch}
+textarea{flex:1;min-height:76px;padding:12px;font:inherit;color:inherit;background:var(--field);border:1.5px solid var(--line);border-radius:6px;resize:vertical}
+textarea::placeholder{color:var(--soft);opacity:1}
+button{font:600 17px Assistant,Arial,sans-serif;cursor:pointer;border-radius:6px;min-height:46px}
+.mic{flex:0 0 84px;border:0;background:var(--red);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px}
+.mic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.mic[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.nomic .mic{display:none}
+.live{min-height:24px;margin:6px 0 0;font-size:15px;color:var(--soft)}
+.live.bad{color:var(--err)}
+:focus-visible{outline:3px solid light-dark(#1b5fd0,#9cc4ff);outline-offset:2px}
+footer{background:var(--tape);color:var(--tapeink);margin-top:56px;padding-block:40px 56px}
+footer h2{margin:0}
+#copy{background:var(--tapeink);color:#fff;border:0;padding:12px 26px}
+#out{display:block;width:100%;min-height:220px;margin-top:16px;background:#fff;color:#24150d}
+[hidden]{display:none!important}
+@media(max-width:480px){.mic{flex-basis:68px}.opts label{width:100%}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>מה הנגרייה צריכה?</h1>
+<p>20 שאלות לאפיון אפליקציה להצעות מחיר עם סוכן קולי. בכל שאלה אפשר לסמן כמה תשובות, להקליד, או ללחוץ על המיקרופון ולדבר. אפשר לדלג ולחזור מתי שרוצים.</p>
+<p id="nomicnote" hidden>הדפדפן הזה לא תומך בהקלטה. כדי לדבר במקום להקליד, פתחו את הדף ב־Chrome.</p>
+</div></header>
+<nav aria-label="מעבר בין שאלות"><div id="tape"></div>
+<div id="bar" class="in"><span id="count"></span><span id="status" role="status">טוען תשובות…</span></div></nav>
+<main class="in" id="main"></main>
+<footer><div class="in">
+<h2>סיימתם?</h2>
+<p>חזרו לשיחה עם Claude וכתבו "סיימתי". אם למעלה כתוב שהתשובות לא נשמרו בענן, העתיקו אותן מכאן והדביקו בשיחה.</p>
+<button id="copy" type="button">העתקת כל התשובות</button> <span id="copied" role="status"></span>
+<textarea id="out" readonly hidden aria-label="כל התשובות כטקסט"></textarea>
+</div></footer>
+<script>
+{
+const DK='לא יודע, צריך לברר';
+const PARTS=[
+['הנגרייה היום',[
+ ['מה הנגרייה מייצרת בעיקר?',['מטבחים','ארונות קיר והזזה','חדרי שינה וילדים','רהיטים בודדים בהזמנה','דלתות, פרגולות ועץ מלא','עבודות לקבלנים ולעסקים']],
+ ['מי מכין היום את הצעות המחיר?',['בעל הנגרייה לבד','הבעלים ועוד מישהו במשרד','איש מכירות','מעצב או שרטט','כל נגר לעבודות שלו']],
+ ['כמה בקשות להצעת מחיר מגיעות בשבוע?',['עד 5','5 עד 15','15 עד 30','יותר מ־30','משתנה מאוד לפי עונה']],
+ ['כמה זמן עבודה לוקחת הצעת מחיר אחת?',['פחות מחצי שעה','חצי שעה עד שעה','שעה עד שלוש','חצי יום ומעלה','תלוי מאוד בפרויקט']],
+ ['מה קורה כשלא מספיקים לטפל בבקשות?',['הלקוח הולך למתחרה','ההצעה יוצאת באיחור','הבקשה נשכחת','עובדים על זה בלילה ובסופי שבוע','הייצור עצמו מתעכב','נותנים מחיר מהיר ולא מדויק']]]],
+['איך הבקשות מגיעות',[
+ ['מאיפה מגיעות הפניות?',['שיחת טלפון','וואטסאפ','אינסטגרם או פייסבוק','אתר הנגרייה','מעצבים ואדריכלים','לקוחות שמגיעים לנגרייה']],
+ ['מה הלקוח נותן בדרך כלל בפנייה הראשונה?',['תיאור בעל פה בלבד','מידות משוערות','תוכנית אדריכלית','סקיצה ביד','תמונות השראה','תמונות וסרטון של החלל']],
+ ['איזה מידע הכי חסר וגורם להתקשר שוב ללקוח?',['מידות','סוג חומר וגימור','תקציב','לוח זמנים','פרזול ואביזרים','כתובת, קומה וגישה להובלה']]]],
+['איך נקבע המחיר',[
+ ['איך מחשבים היום מחיר?',['מחיר למטר רץ או למ״ר','חומרים, שעות עבודה ורווח','השוואה לעבודות דומות','תוכנת תמחור או שרטוט','הערכה מהניסיון']],
+ ['איפה נמצאים היום המחירים והנוסחאות?',['בראש של הבעלים','קובץ אקסל','מחברת או ניירת','תוכנה ייעודית','הצעות מחיר ישנות','מחירונים של ספקים']],
+ ['מה הכי משנה את המחיר מעבודה לעבודה?',['סוג העץ או הלוח','מידות','פרזול ומגירות','צבע וגימור','מורכבות העיצוב','הובלה והתקנה']],
+ ['עד כמה המערכת צריכה לתמחר לבד?',['רק לאסוף פרטים, המחיר ידני','להכין טיוטה שהבעלים מאשר','לתת ללקוח טווח מחיר ראשוני','לשלוח הצעה סופית בעבודות פשוטות']]]],
+['הסוכן הקולי',[
+ ['עם מי הסוכן הקולי ידבר?',['לקוחות שמתקשרים לנגרייה','לקוחות שהסוכן מתקשר אליהם','הנגר, שמכתיב פרטים מהשטח','הבעלים, ששואל על מצב ההצעות']],
+ ['מתי הסוכן ייכנס לשיחה עם לקוח?',['בכל שיחה נכנסת','רק כשאף אחד לא עונה','רק אחרי שעות העבודה','כשהלקוח לוחץ על קישור או כפתור','הוא לא ידבר עם לקוחות']],
+ ['מה מותר לסוכן לעשות לבד?',['לאסוף פרטים ומידות','לבקש תמונות בוואטסאפ','לתת טווח מחיר','לקבוע פגישת מדידה','לחזור ללקוח שלא ענה להצעה','לענות מה מצב ההזמנה']],
+ ['מתי הסוכן חייב להעביר לאדם?',['כשהלקוח מבקש','כשיש תלונה','בפרויקט גדול','כשמתמקחים על המחיר','כשהבקשה לא ברורה','לקוח קבוע או מעצב']],
+ ['באילו שפות הסוכן צריך לדבר?',['עברית','ערבית','רוסית','אנגלית','צרפתית']]]],
+['המוצר והיעד',[
+ ['איך הצעת המחיר צריכה להגיע ללקוח?',['PDF בוואטסאפ','PDF במייל','קישור לצפייה ואישור','חתימה דיגיטלית','תשלום מקדמה אונליין','עם הדמיה או שרטוט']],
+ ['לאילו מערכות צריך להתחבר?',['וואטסאפ עסקי','תוכנת חשבוניות','יומן','אקסל או Google Sheets','תוכנת שרטוט','CRM קיים','אין מערכות היום']],
+ ['איך נדע אחרי שלושה חודשים שזה הצליח?',['הצעה יוצאת תוך יום','אף פנייה לא הולכת לאיבוד','יותר הצעות נסגרות','הבעלים חוזר לזמן ייצור','המחירים מדויקים ורווחיים יותר','פחות שיחות טלפון']]]]
+];
+const $=i=>document.getElementById(i);
+const QS=PARTS.flatMap(p=>p[1]).map(([q,o],i)=>({id:'q'+(i+1),q,o:[...o,DK]}));
+let n=0;
+$('main').innerHTML=PARTS.map(([t,qs])=>`<h2>${t}</h2>`+qs.map(()=>{const k=QS[n++];return `
+<fieldset id="${k.id}"><legend>${n}. ${k.q}</legend>
+<div class="opts">${k.o.map((o,j)=>`<label><input type="checkbox" id="${k.id}-${j}" data-q="${k.id}">${o}</label>`).join('')}</div>
+<div class="say"><textarea id="${k.id}-t" data-q="${k.id}" aria-label="תשובה חופשית לשאלה ${n}" placeholder="משהו להוסיף או לדייק?"></textarea>
+<button class="mic" type="button" data-mic="${k.id}" aria-pressed="false" aria-label="הקלטת תשובה לשאלה ${n}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>דברו</span></button></div>
+<p class="live" id="${k.id}-l" aria-live="polite"></p></fieldset>`}).join('')).join('');
+$('tape').innerHTML=QS.map((k,i)=>`<a href="#${k.id}" id="${k.id}-m">${i+1}</a>`).join('');
+
+/* Answers live in the fields; a local copy survives reloads, db is the durable store. */
+const KEY='nagaria-v1',dirty=new Set();
+const read=k=>({choices:k.o.filter((_,j)=>$(k.id+'-'+j).checked),text:$(k.id+'-t').value});
+const write=(k,a)=>{k.o.forEach((o,j)=>{$(k.id+'-'+j).checked=(a.choices||[]).includes(o)});$(k.id+'-t').value=a.text||''};
+const has=a=>a.choices.length>0||a.text.trim()!=='';
+const pack=()=>({dirty:[...dirty],a:Object.fromEntries(QS.map(k=>[k.id,read(k)]))});
+const status=t=>{$('status').textContent=t};
+const paint=()=>{let c=0;for(const k of QS){const on=has(read(k));c+=on;const m=$(k.id+'-m');m.classList.toggle('on',on);m.setAttribute('aria-label',`שאלה ${k.id.slice(1)}${on?', נענתה':''}`)}
+ $('count').textContent=`נענו ${c} מתוך ${QS.length}`};
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(pack()));return true}catch{return false}};
+const restore=s=>{if(!s?.a)return;for(const k of QS)if(s.a[k.id])write(k,s.a[k.id]);(s.dirty||[]).forEach(i=>dirty.add(i))};
+
+let db=null,loaded=false,busy=false,timer=0;
+const later=ms=>{clearTimeout(timer);timer=setTimeout(sync,ms)};
+async function sync(){
+ if(!db||busy)return;
+ busy=true;let wait=0;
+ try{
+  if(!loaded){
+   const s=await db.collection('answers').get();
+   if(s.metadata?.fromCache)throw new Error('cached');
+   for(const d of s.docs){const k=QS.find(x=>x.id===d.id);if(!k)continue;
+    const r=d.data();
+    if(!dirty.has(k.id)){write(k,r);continue}
+    const a=read(k),old=r.text||'';
+    write(k,{choices:[...new Set([...(r.choices||[]),...a.choices])],text:a.text.includes(old)?a.text:old+'\n'+a.text})}
+   loaded=true;paint();local();
+  }
+  if(dirty.size)status('שומר…');
+  while(dirty.size){const id=[...dirty][0],k=QS.find(x=>x.id===id);dirty.delete(id);
+   if(!k)continue;
+   try{await db.doc('answers/'+id).set({question:k.q,...read(k)})}catch(e){dirty.add(id);throw e}}
+  local();status('הכול נשמר');
+ }catch{status('השמירה בענן נכשלה, מנסה שוב');wait=8000}
+ busy=false;
+ if(wait||dirty.size)later(wait||600);
+}
+const changed=id=>{dirty.add(id);const ok=local();paint();
+ status(db?'שומר…':ok?'נשמר בדפדפן הזה בלבד':'לא נשמר, העתיקו את התשובות בסוף הדף');later(700)};
+$('main').addEventListener('input',e=>{const id=e.target.dataset.q;if(id)changed(id)});
+
+/* Voice: Chrome's own speech recognition, in Hebrew. */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,next=null;
+if(!SR){document.body.classList.add('nomic');$('nomicnote').hidden=false}
+const ERR={'not-allowed':'אין גישה למיקרופון. אשרו אותו ולחצו שוב, או הקלידו.','service-not-allowed':'זיהוי דיבור לא זמין כאן. פתחו את הדף ב־Chrome או הקלידו.','audio-capture':'לא נמצא מיקרופון.','no-speech':'לא נשמע דיבור. לחצו ונסו שוב.','network':'אין חיבור לשירות זיהוי הדיבור.','language-not-supported':'הדפדפן לא מזהה דיבור בעברית.'};
+function listen(id){
+ const btn=document.querySelector(`[data-mic=${id}]`),box=$(id+'-t'),live=$(id+'-l');
+ const show=(t,bad)=>{live.textContent=t;live.classList.toggle('bad',!!bad)};
+ const face=on=>{btn.setAttribute('aria-pressed',on);btn.lastElementChild.textContent=on?'עצירה':'דברו'};
+ const r=new SR();let bad='';
+ r.lang='he-IL';r.continuous=true;r.interimResults=true;
+ r.onresult=e=>{let guess='';
+  for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript.trim();
+   if(!e.results[i].isFinal)guess+=t+' ';
+   else if(t){box.value+=(box.value&&!/\s$/.test(box.value)?' ':'')+t;changed(id)}}
+  show(guess||'מקשיב…')};
+ r.onerror=e=>{if(e.error!=='aborted')bad=ERR[e.error]||'ההקלטה נכשלה. נסו שוב או הקלידו.'};
+ r.onend=()=>{rec=null;face(false);show(bad,bad);if(next){const x=next;next=null;listen(x)}};
+ rec={r,id};face(true);show('מקשיב…');
+ try{r.start()}catch{bad='ההקלטה נכשלה. נסו שוב או הקלידו.';r.onend()}
+}
+$('main').addEventListener('click',e=>{const id=e.target.closest('[data-mic]')?.dataset.mic;if(!id)return;
+ if(!rec)return listen(id);
+ next=rec.id===id?null:id;rec.r.stop()});
+
+$('copy').addEventListener('click',async()=>{
+ const t=QS.map((k,i)=>{const a=read(k);return `${i+1}. ${k.q}\n${[a.choices.join(', '),a.text.trim()].filter(Boolean).join('\n')||'(לא נענתה)'}`}).join('\n\n');
+ try{await navigator.clipboard.writeText(t);$('copied').textContent='הועתק'}
+ catch{$('out').hidden=false;$('out').value=t;$('out').select();$('copied').textContent='סמנו והעתיקו מכאן:'}});
+
+try{restore(JSON.parse(localStorage.getItem(KEY)))}catch{}
+paint();
+const hot=window.claude?.hot;
+hot?.snapshot?.(pack);
+hot?.ready?.(s=>{restore(s);paint()});
+(async()=>{
+ const slow=setTimeout(()=>{if(!loaded)status('הענן עוד לא זמין, נשמר בדפדפן הזה')},10000);
+ try{db=await window.claude?.use?.('db')||null}catch{}
+ if(!db){clearTimeout(slow);status('נשמר בדפדפן הזה בלבד');return}
+ await sync();clearTimeout(slow);
+})();
+}
+</script>
+</body>
+</html>

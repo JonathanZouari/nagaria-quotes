@@ -1,0 +1,181 @@
+import { api, type Action, type CustomerProject, type Design } from './api';
+import { PRIVACY } from './home';
+import { $, cm, dl, DOORS, draw, esc, facts, FINISHES, issueNotes, MATERIALS, money, mount, nav, range, toast, val, view, type Handlers } from './ui';
+import { TONES } from './view3d.js';
+
+let P: CustomerProject, url = '', past: Design[] = [], cell = 0, doors = 0, error: { id: string; text: string; value: string } | null = null, hot = '', hotTimer = 0;
+
+export async function customer(token: string): Promise<Handlers> {
+  url = '/p/' + token; past = []; cell = 0; doors = 0; error = null;
+  P = await api('GET', url);
+  return screen();
+}
+let handlers: Handlers = {};
+/** One set of listeners that always points at the screen now showing. */
+const live: Handlers = { click: (e) => handlers.click?.(e), change: (e) => handlers.change?.(e), submit: (e) => handlers.submit?.(e) };
+function show(next: () => Handlers): Handlers { scrollTo(0, 0); handlers = next(); return live; }
+function screen(): Handlers {
+  nav(P.consent && P.status !== 'rejected' ? `<button type="button" class="end" id="call" ${P.callAsked ? 'disabled' : ''}>${P.callAsked ? 'נחזור אליכם בטלפון' : 'רוצים שנתקשר?'}</button>` : '');
+  document.getElementById('call')?.addEventListener('click', () => send('/call', {}, 'קיבלנו. נחזור אליכם בטלפון.'));
+  if (!P.consent) return show(consent);
+  return show({ draft: plan, changes: plan, waiting, rejected: waiting, sent: quote, approved: quote }[P.status]);
+}
+async function send(path: string, body: object, done = '') {
+  try { P = await api('POST', url + path, body); screen(); if (done) toast(done); } catch (e) { toast((e as Error).message); }
+}
+
+function consent(): Handlers {
+  $('#app').innerHTML = `<form class="narrow"><h2>שלום ${esc(P.name)}</h2><p>הנגרייה פתחה לכם דף לתכנון הארון.</p><p class="small muted">${PRIVACY}</p><button class="go">קראתי, אפשר להתחיל</button></form>`;
+  return { submit: () => void send('/consent', {}) };
+}
+
+/* ---------- plan ---------- */
+const NUMS = { width: 'רוחב', height: 'גובה', depth: 'עומק' } as const;
+const isNum = (id: string): id is keyof typeof NUMS => id in NUMS;
+const num = (id: string, label: string, v: string | number, sub = '') => {
+  const bad = error?.id === id ? error : null;
+  return `<div class="num"><label for="${id}">${label}${sub && `<small>${sub}</small>`}</label><button type="button" data-step="${id}:1" aria-label="${label}, יותר">+</button><input id="${id}" data-num inputmode="decimal" value="${esc(bad?.value ?? v)}" ${bad ? 'aria-invalid="true"' : ''}><button type="button" data-step="${id}:-1" aria-label="${label}, פחות">−</button></div>${bad ? `<p class="note block" role="alert">${esc(bad.text)}</p>` : ''}`;
+};
+const seg = (key: 'doors' | 'material' | 'finish', options: Record<string, string>) => `<div class="seg" style="margin-bottom:14px">${Object.entries(options).map(([v, t]) => `<button type="button" data-set="${key}:${v}" aria-pressed="${P.design[key] === v}">${t}</button>`).join('')}</div>`;
+const notes = (match: RegExp) => P.issues.map((x, i) => (match.test(x.code) ? `<div class="note ${x.level}"><b>${x.level === 'block' ? 'אי אפשר לבנות כך. ' : 'כדאי לדעת: '}</b>${esc(x.message)}<div>${x.fixes.map((f, j) => `<button type="button" data-fix="${i}:${j}">${esc(f.label)}</button>`).join('')}</div></div>` : '')).join('');
+
+/* Changes run one after another, each on the result of the one before, so fast clicks are never lost. */
+let line: Promise<unknown> = Promise.resolve();
+function change(make: () => Action | Design, id = '', undo = false) {
+  line = line.then(async () => {
+    const before = P.design, what = make();
+    try {
+      P = 'type' in what ? await api('POST', url + '/action', what) : await api('PUT', url + '/design', what);
+      error = null;
+      if (!undo) past = [...past, before].slice(-30);
+      cell = Math.min(cell, P.design.sections.length - 1);
+    } catch (e) {
+      const text = (e as Error).message;
+      if (isNum(id) || id === 'count' || /^(shelves|drawers)\d/.test(id)) error = { id, text, value: val('#' + id) }; else toast(text);
+    }
+    if (document.getElementById('panel')) panel();
+  });
+  return line;
+}
+function valueOf(id: string, d: Design): number {
+  if (isNum(id)) return d[id] / 10;
+  const m = /^(shelves|drawers)(\d+)$/.exec(id);
+  return m ? d.sections[+m[2]][m[1] as 'shelves' | 'drawers'] : d.sections.length;
+}
+function numberAction(id: string, v: number): Action {
+  if (isNum(id)) return { type: 'set', patch: { [id]: Math.round(v * 10) } };
+  const m = /^(shelves|drawers)(\d+)$/.exec(id);
+  return m ? { type: 'section', index: +m[2], patch: { [m[1]]: Math.round(v) } } : { type: 'sectionCount', count: Math.round(v) };
+}
+function mark(id: string) { if (!isNum(id)) return; hot = id; clearTimeout(hotTimer); hotTimer = window.setTimeout(() => { hot = ''; draw(P); }, 1500); }
+
+function panel() {
+  const d = P.design, focused = document.activeElement as HTMLElement | null, step = focused?.dataset.step, id = focused?.id, p = $('#panel'), top = p.scrollTop;
+  p.innerHTML = `<section><h3>מידות</h3>${Object.entries(NUMS).map(([k, t]) => num(k, t, cm(d[k as keyof typeof NUMS]), 'ס״מ, משוערת')).join('')}${notes(/^(tall|hang)$/)}</section>
+<section><h3>דלתות</h3>${seg('doors', DOORS)}${notes(/^sliding$/)}</section>
+<section><h3>חומר וגוון</h3><div class="tiles">${Object.entries(TONES).map(([k, t]) => `<button type="button" data-tone="${k}" aria-pressed="${d.tone === k}"><i style="background:repeating-linear-gradient(91deg,#0000 0 7px,#00000012 7px 9px,#0000 9px 16px),${t.c}">${d.tone === k ? '✓' : ''}</i>${t.name}</button>`).join('')}</div><b>סוג הלוח</b>${seg('material', MATERIALS)}<b>חזית</b>${seg('finish', FINISHES)}</section>
+<section><h3>חלוקה פנימית</h3>${num('count', 'תאים', d.sections.length)}${notes(/^(span|narrow|full)/)}
+${d.sections.map((s, i) => `<div class="cell${cell === i ? ' on' : ''}" id="cell${i}"><b>תא ${i + 1}${i ? '' : ' (מימין)'}</b><label class="chk"><input type="checkbox" id="rod${i}" ${s.rod ? 'checked' : ''}>תלייה</label>${num('shelves' + i, 'מדפים', s.shelves)}${num('drawers' + i, 'מגירות', s.drawers)}</div>`).join('')}</section>
+<section style="border:0"><h3>פרזול</h3><label class="chk"><input type="checkbox" id="softClose" ${d.softClose ? 'checked' : ''}>טריקה שקטה לדלתות ולמגירות</label><label class="chk"><input type="checkbox" id="thickShelves" ${d.thickShelves ? 'checked' : ''}>מדפים מחוזקים</label></section>`;
+  p.scrollTop = top;
+  (step ? p.querySelector<HTMLElement>(`[data-step="${step}"]`) : id ? document.getElementById(id) : null)?.focus({ preventScroll: true });
+  $('#pricebar strong').innerHTML = range(P); $<HTMLButtonElement>('#undo').disabled = !past.length;
+  draw(P);
+}
+function dims(project: (x: number, y: number, z: number) => [number, number]) {
+  const svg = document.querySelector('.dims'), i = view?.info; if (!svg || !i) return;
+  const { W, H, D } = i, z = D / 2, o = 0.14, d = P.design;
+  const lines: [string, [number, number, number], [number, number, number], string][] = [
+    ['width', [-W / 2, -H / 2 - o, z], [W / 2, -H / 2 - o, z], cm(d.width)],
+    ['height', [W / 2 + o, -H / 2, z], [W / 2 + o, H / 2, z], cm(d.height)],
+    ['depth', [-W / 2 - o * 0.6, -H / 2 - o * 0.4, z], [-W / 2 - o * 0.6, -H / 2 - o * 0.4, -z], cm(d.depth)]];
+  svg.innerHTML = lines.map(([k, a, b, t]) => {
+    const [x1, y1] = project(...a), [x2, y2] = project(...b), x = (x1 + x2) / 2, y = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1);
+    if (len < 46) return '';
+    const nx = (-(y2 - y1) / len) * 6, ny = ((x2 - x1) / len) * 6;
+    return `<g class="${hot === k ? 'hot' : ''}"><path d="M${x1} ${y1}L${x2} ${y2}M${x1 - nx} ${y1 - ny}l${2 * nx} ${2 * ny}M${x2 - nx} ${y2 - ny}l${2 * nx} ${2 * ny}"/><rect x="${x - 24}" y="${y - 12}" width="48" height="24"/><text x="${x}" y="${y}">${t}</text></g>`;
+  }).join('');
+}
+function plan(): Handlers {
+  $('#app').innerHTML = `<div class="plan"><div id="panel"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar" aria-live="polite"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
+  const setDoors = (v: number) => { doors = v; view?.doors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
+  mount($('#stage'), { doors, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, P);
+  setDoors(doors); panel();
+  return {
+    click(e) {
+      const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+      const D = b.dataset;
+      if (D.step) { const [id, s] = D.step.split(':'); mark(id); void change(() => numberAction(id, valueOf(id, P.design) + Number(s)), id); }
+      else if (D.set) { const [k, v] = D.set.split(':'); if (k === 'doors') setDoors(1); void change(() => ({ type: 'set', patch: { [k]: v } })); }
+      else if (D.tone) { setDoors(1); void change(() => ({ type: 'set', patch: { tone: D.tone! } })); }
+      else if (D.fix) { const [i, j] = D.fix.split(':').map(Number), { action } = P.issues[i].fixes[j]; void change(() => action); }
+      else if (D.turn) view?.turn(+D.turn);
+      else if (b.id === 'doors') setDoors(doors ? 0 : 1);
+      else if (b.id === 'undo' && past.length) void change(() => { const last = past.at(-1)!; past = past.slice(0, -1); return last; }, '', true);
+      else if (b.id === 'next') void line.then(() => show(summary));
+    },
+    change(e) {
+      const t = e.target as HTMLInputElement;
+      if ('num' in t.dataset) {
+        const v = parseFloat(t.value.replace(',', '.'));
+        if (!Number.isFinite(v)) { error = { id: t.id, text: 'צריך להקליד מספר', value: t.value }; panel(); return; }
+        mark(t.id); void change(() => numberAction(t.id, v), t.id);
+      } else if (t.id.startsWith('rod')) void change(() => ({ type: 'section', index: +t.id.slice(3), patch: { rod: t.checked } }));
+      else void change(() => ({ type: 'set', patch: { [t.id]: t.checked } }));
+    },
+  };
+}
+
+/* ---------- summary ---------- */
+function summary(): Handlers {
+  const d = P.design, blocks = P.issues.filter((x) => x.level === 'block');
+  $('#app').innerHTML = `<div class="split"><form class="side"><h2>עוד כמה פרטים, ושולחים</h2>${dl(facts(P))}<div><span class="muted">טווח מחיר</span><div class="big" style="font-size:36px">${range(P)}</div><p class="small muted">כולל מע״מ. המחיר סופי רק אחרי מדידה ואישור הנגר.</p></div>
+<label class="f">כתובת<input id="address" autocomplete="street-address" required maxlength="200" value="${esc(d.address)}"></label>
+<div class="row"><label class="f" style="width:110px">קומה<input id="floor" type="number" min="-2" max="60" required value="${d.floor ?? ''}"></label><label class="chk"><input type="checkbox" id="elevator" ${d.elevator ? 'checked' : ''}>יש מעלית שהארון נכנס אליה</label></div>
+<label class="f">מתי תרצו אותו?<input id="targetDate" required maxlength="80" placeholder="למשל: אמצע מרץ" value="${esc(d.targetDate)}"></label>
+<label class="f">תקציב בשקלים, אם יש<input id="budget" type="number" min="0" max="1000000" value="${d.budget ?? ''}"></label>
+<label class="f">מתי נוח שנבוא למדוד?<input id="measure" maxlength="1000" placeholder="למשל: ראשון או שלישי אחרי 17:00"></label>
+<label class="f">משהו שחשוב שנדע?<textarea id="notes" maxlength="1000">${esc(d.notes)}</textarea></label>
+${issueNotes(blocks)}<div class="row"><button class="go" ${blocks.length ? 'disabled' : ''}>שליחה לנגרייה</button><button type="button" id="back">חזרה לתכנון</button></div></form><div class="stage"></div></div>`;
+  mount($('.stage'), { doors: 1, az: 0.45 }, P);
+  const details = (): Action => {
+    const budget = val('#budget');
+    return { type: 'set', patch: { address: val('#address'), floor: val('#floor') === '' ? null : Number(val('#floor')), elevator: $<HTMLInputElement>('#elevator').checked,
+      targetDate: val('#targetDate'), budget: budget === '' ? null : Math.round(Number(budget)), budgetUnknown: budget === '', notes: val('#notes') } };
+  };
+  return {
+    async click(e) {
+      if ((e.target as HTMLElement).id !== 'back') return;
+      try { P = await api('POST', url + '/action', details()); } catch (x) { toast((x as Error).message); return; }
+      show(plan);
+    },
+    async submit() {
+      const button = $<HTMLButtonElement>('.go'), measure = val('#measure'); button.disabled = true;
+      try { await api('POST', url + '/action', details()); P = await api('POST', url + '/submit', { text: measure }); screen(); }
+      catch (x) { toast((x as Error).message); button.disabled = false; }
+    },
+  };
+}
+
+/* ---------- after sending ---------- */
+function waiting(): Handlers {
+  const no = P.status === 'rejected';
+  $('#app').innerHTML = `<div class="split"><div class="side"><h2>${no ? 'לא נוכל לבצע את ההזמנה הזאת' : 'קיבלנו, הנגר בודק את הארון'}</h2><p>${no ? 'אפשר להתקשר לנגרייה כדי לחשוב יחד על פתרון אחר.' : 'ניצור קשר כדי לתאם מדידה. המחיר הסופי יופיע בקישור הזה, אז כדאי לשמור אותו.'}</p>${dl(facts(P))}</div><div class="stage"></div></div>`;
+  mount($('.stage'), { doors: 1, az: 0.45 }, P);
+  return {};
+}
+function quote(): Handlers {
+  const done = P.status === 'approved', total = P.total ?? 0;
+  $('#app').innerHTML = `<div class="split"><div class="side"><h2>${done ? 'תודה, ההזמנה אצל הנגר' : `הארון של ${esc(P.name)}`}</h2><div><div class="big">${money(total)}</div><p class="muted">מחיר סופי, כולל מע״מ, הובלה והתקנה</p></div>
+${done ? '<p>ניצור קשר כדי לתאם מועד התקנה.</p>' : '<div class="row"><button class="go" id="yes" style="font-size:20px;padding:13px 28px">מאשרים ומתחילים</button><button type="button" id="edit">אני רוצה לשנות משהו</button></div><form id="changes" hidden style="display:none"><label class="f">מה לשנות?<textarea id="what" required maxlength="1000"></textarea></label><button style="margin-top:10px">שליחה לנגר</button></form>'}</div><div class="stage"></div></div>
+<section class="in more"><div><h3>מה כלול</h3>${dl(facts(P))}</div><div>${P.note ? `<h3>הערת הנגר</h3><p style="white-space:pre-line">${esc(P.note)}</p>` : ''}</div><div><h3>מה קורה עכשיו</h3><p>מאשרים, מתאמים מועד, והנגר מתחיל לחתוך.</p></div></section>`;
+  mount($('.stage'), { doors: 1, az: 0.55 }, P);
+  return {
+    click(e) {
+      const { id } = e.target as HTMLElement;
+      if (id === 'yes') void send('/approve', { total });
+      if (id === 'edit') { $('#changes').hidden = false; $('#changes').style.display = ''; $('#what').focus(); }
+    },
+    submit: () => void send('/changes', { text: val('#what') }, 'הבקשה נשלחה לנגר. אפשר גם לשנות את הארון כאן ולשלוח שוב.'),
+  };
+}

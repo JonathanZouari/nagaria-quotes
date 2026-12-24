@@ -1,0 +1,14 @@
+node_modules
+dist
+.venv
+__pycache__
+.pytest_cache
+.coverage
+test-results
+playwright-report
+*.log
+.env
+.env.local
+.secrets
+supabase/.temp
+supabase/.branches

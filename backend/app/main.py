@@ -1,0 +1,245 @@
+import logging
+import os
+from contextlib import asynccontextmanager
+from typing import Annotated, Any
+from uuid import UUID
+
+from fastapi import APIRouter, Cookie, Depends, FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from . import auth, db, projects
+from .design import RULE_DEFS, Action, Design, apply_action, find_issues, geometry, missing_fields, parse_design
+from .errors import UserError
+from .pricing import PRICE_DEFS, line_total, price_range, sanity_gap, totals
+from .settings import get_settings, save_settings
+
+log = logging.getLogger("app")
+Text = Annotated[str, Field(max_length=1000)]
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    auth.check_config()
+    db.open_pool()
+    yield
+    db.close_pool()
+
+
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+
+def _error(status: int, message: str) -> JSONResponse:
+    return JSONResponse({"error": message}, status)
+
+
+app.exception_handler(UserError)(lambda _, e: _error(409, str(e)))
+app.exception_handler(RequestValidationError)(lambda _, e: _error(422, "יש ערך לא תקין."))
+app.exception_handler(HTTPException)(lambda _, e: _error(e.status_code, str(e.detail)))
+
+
+@app.exception_handler(Exception)
+def crashed(_: Request, e: Exception) -> JSONResponse:
+    log.error("Request failed", exc_info=e)
+    return _error(500, "משהו השתבש. נסו שוב בעוד רגע.")
+
+
+def limit(name: str, times: int, seconds: int):
+    def check(request: Request) -> None:
+        # Railway's edge sets X-Real-IP itself, and this service is reachable only through the frontend.
+        ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "")
+        if not auth.allow(f"{name}:{ip}", times, seconds):
+            raise HTTPException(429, "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.")
+    return Depends(check)
+
+
+def drawing(design: Design) -> dict[str, Any]:
+    rules, prices = get_settings()
+    return {"design": design.data(), "geometry": geometry(design, rules), "issues": find_issues(design, rules),
+            "range": price_range(design, rules, prices), "missing": missing_fields(design)}
+
+
+def customer_view(p: dict[str, Any]) -> dict[str, Any]:
+    """Never cost, profit or price lines."""
+    quoted = p["status"] in ("sent", "approved")
+    return {"name": p["name"], "status": p["status"], "consent": p["consent_at"] is not None, "callAsked": bool(p["call_reason"]),
+            "total": p["total"] if quoted else None, "note": p["owner_note"] if quoted else "",
+            **drawing(Design.model_validate(p["design"]))}
+
+
+def owner_view(p: dict[str, Any]) -> dict[str, Any]:
+    design = Design.model_validate(p["design"])
+    rules, prices = get_settings()
+    lines = p["lines"] and [{**x, "total": line_total(x)} for x in p["lines"]]
+    keep = ("id", "token", "name", "phone", "status", "margin_pct", "vat_pct", "total", "owner_note", "customer_note",
+            "measure_request", "call_reason", "waiting_since", "created_at")
+    return {**{k: p[k] for k in keep}, **drawing(design), "lines": lines,
+            "sums": lines and totals(lines, p["margin_pct"], p["vat_pct"]),
+            "gap": None if p["total"] is None else sanity_gap(design, rules, prices, p["total"])}
+
+
+class NewProject(BaseModel):
+    name: Annotated[str, Field(max_length=200)]
+    phone: Annotated[str, Field(max_length=40)]
+
+
+class NewCustomer(NewProject):
+    consent: bool
+
+
+class Note(BaseModel):
+    text: Text = ""
+
+
+class Approval(BaseModel):
+    total: int
+
+
+class Login(BaseModel):
+    password: Annotated[str, Field(max_length=200)]
+
+
+class SettingsInput(BaseModel):
+    prices: dict[str, Any]
+    rules: dict[str, Any]
+
+
+@app.get("/api/health")
+def health() -> dict[str, bool]:
+    db.query("select 1")
+    return {"ok": True}
+
+
+# ---------- customer: whoever holds the link ----------
+@app.post("/api/projects", dependencies=[limit("create", 10, 3600)])
+def start(body: NewCustomer) -> dict[str, str]:
+    if not body.consent:
+        raise UserError("צריך לאשר את תנאי הפרטיות.")
+    return {"token": projects.create(body.name, body.phone, True)["token"]}
+
+
+customer = APIRouter(prefix="/api/p/{token}", dependencies=[limit("customer", 600, 300)])
+
+
+@customer.get("")
+def read(token: str) -> dict[str, Any]:
+    return customer_view(projects.by_token(token))
+
+
+@customer.post("/consent")
+def consent(token: str) -> dict[str, Any]:
+    return customer_view(projects.give_consent(token))
+
+
+@customer.post("/action")
+def act(token: str, action: Action) -> dict[str, Any]:
+    design = apply_action(Design.model_validate(projects.by_token(token)["design"]), action)
+    return customer_view(projects.save_design(token, design))
+
+
+@customer.put("/design")
+def replace(token: str, design: dict[str, Any]) -> dict[str, Any]:
+    return customer_view(projects.save_design(token, parse_design(design)))
+
+
+@customer.post("/submit")
+def submit(token: str, body: Note) -> dict[str, Any]:
+    return customer_view(projects.submit(token, body.text))
+
+
+@customer.post("/call")
+def call(token: str, body: Note) -> dict[str, Any]:
+    return customer_view(projects.request_call(token, body.text))
+
+
+@customer.post("/approve")
+def approve(token: str, body: Approval) -> dict[str, Any]:
+    return customer_view(projects.approve(token, body.total))
+
+
+@customer.post("/changes")
+def changes(token: str, body: Note) -> dict[str, Any]:
+    return customer_view(projects.ask_changes(token, body.text))
+
+
+# ---------- owner ----------
+@app.post("/api/login", dependencies=[limit("login", 10, 900)])
+def login(body: Login, response: Response) -> dict[str, bool]:
+    if not auth.password_ok(body.password):
+        raise HTTPException(403, "הסיסמה לא נכונה.")
+    response.set_cookie(auth.COOKIE, auth.make_session(), max_age=auth.MAX_AGE, httponly=True, samesite="strict",
+                        secure=not os.environ.get("INSECURE_COOKIE"))
+    return {"ok": True}
+
+
+@app.post("/api/logout")
+def logout(response: Response) -> dict[str, bool]:
+    response.delete_cookie(auth.COOKIE)
+    return {"ok": True}
+
+
+def require_owner(owner: Annotated[str | None, Cookie()] = None) -> None:
+    if not auth.session_ok(owner):
+        raise HTTPException(401, "צריך להתחבר.")
+
+
+admin = APIRouter(prefix="/api/admin", dependencies=[Depends(require_owner)])
+
+
+@admin.get("/projects")
+def queue() -> list[dict[str, Any]]:
+    return [{**{k: p[k] for k in ("id", "name", "status", "call_reason", "waiting_since", "created_at")}, "width": p["design"]["width"]}
+            for p in projects.listing()]
+
+
+@admin.post("/projects")
+def invite(body: NewProject) -> dict[str, Any]:
+    return owner_view(projects.create(body.name, body.phone, False))
+
+
+@admin.get("/projects/{id}")
+def open_project(id: UUID) -> dict[str, Any]:
+    return owner_view(projects.by_id(id))
+
+
+@admin.put("/projects/{id}/quote")
+def save_quote(id: UUID, body: projects.QuoteInput) -> dict[str, Any]:
+    return owner_view(projects.save_quote(id, body, False))
+
+
+@admin.post("/projects/{id}/send")
+def send_quote(id: UUID, body: projects.QuoteInput) -> dict[str, Any]:
+    return owner_view(projects.save_quote(id, body, True))
+
+
+@admin.post("/projects/{id}/reopen")
+def reopen(id: UUID) -> dict[str, Any]:
+    return owner_view(projects.reopen(id))
+
+
+@admin.post("/projects/{id}/reject")
+def reject(id: UUID) -> dict[str, Any]:
+    return owner_view(projects.reject(id))
+
+
+@admin.post("/projects/{id}/call-done")
+def call_done(id: UUID) -> dict[str, Any]:
+    return owner_view(projects.call_done(id))
+
+
+@admin.get("/settings")
+def read_settings() -> dict[str, Any]:
+    rules, prices = get_settings()
+    return {"prices": [{"key": k, "label": label, "unit": unit, "value": prices[k]} for k, label, unit, _ in PRICE_DEFS],
+            "rules": [{"key": k, "label": label, "unit": "מ״מ", "value": rules[k]} for k, label, _ in RULE_DEFS]}
+
+
+@admin.put("/settings")
+def write_settings(body: SettingsInput) -> dict[str, Any]:
+    save_settings(body.prices, body.rules)
+    return read_settings()
+
+
+app.include_router(customer)
+app.include_router(admin)
