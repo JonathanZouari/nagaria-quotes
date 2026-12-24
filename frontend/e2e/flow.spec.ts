@@ -13,7 +13,7 @@ test('from planning to an approved quote', async ({ page, browser }) => {
   const errors = watch(page), name = 'בדיקה ' + Date.now();
   await page.goto('/#start');
   await page.fill('#name', name); await page.fill('#phone', '050-1234567'); await page.check('#ok');
-  await page.click('#begin button');
+  await page.click('#begin .go');
   await expect(page.locator('#width')).toHaveValue('240');
   const link = page.url(), price = page.locator('#pricebar strong');
   const first = await price.textContent();
@@ -40,14 +40,14 @@ test('from planning to an approved quote', async ({ page, browser }) => {
   await page.fill('#address', 'הרצל 12, רמת גן'); await page.fill('#floor', '2'); await page.fill('#targetDate', 'מרץ');
   await page.click('#call'); await expect(page.locator('#call')).toBeDisabled(); await expect(page.locator('#address')).toHaveValue('הרצל 12, רמת גן');
   await shot(page, 'summary');
-  await page.click('.go'); await expect(page.locator('h2')).toContainText('קיבלנו');
+  await page.click('.go'); await expect(page.locator('h1')).toContainText('קיבלנו');
 
   const office = await (await browser.newContext()).newPage(), officeErrors = watch(office);
   await office.goto('/admin');
   await office.fill('#password', process.env.OWNER_PASSWORD!); await office.press('#password', 'Enter');
   await office.getByRole('link', { name }).click();
   await office.waitForURL(/\/admin\/p\//); await office.waitForLoadState('networkidle');
-  await expect(office.locator('.task h2')).toContainText(name);
+  await expect(office.locator('.task h1')).toContainText(name);
   const before = await office.textContent('#total');
   await office.fill('#margin', '50'); await office.press('#margin', 'Tab');
   await expect(office.locator('#total')).not.toHaveText(before!);
@@ -58,7 +58,7 @@ test('from planning to an approved quote', async ({ page, browser }) => {
   await page.goto(link);
   await expect(page.locator('.big')).toHaveText(total!); await expect(page.locator('.more')).toContainText('נשמח לבנות');
   await shot(page, 'quote');
-  await page.click('#yes'); await expect(page.locator('h2')).toContainText('תודה');
+  await page.click('#yes'); await expect(page.locator('h1')).toContainText('תודה');
   await office.goto('/admin/settings'); await expect(office.locator('#prices-rod')).toBeVisible(); await shot(office, 'settings');
   expect([...errors, ...officeErrors]).toEqual([]);
 });
@@ -74,6 +74,6 @@ test('landing comes apart, and nothing overflows', async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
-  await page.goto('/p/nope'); await expect(page.locator('h2')).toContainText('הקישור לא נמצא');
+  await page.goto('/p/nope'); await expect(page.locator('h1')).toContainText('הקישור לא נמצא');
   expect(errors).toEqual([]);
 });
