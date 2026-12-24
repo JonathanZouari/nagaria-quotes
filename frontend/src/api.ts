@@ -15,6 +15,7 @@ export interface Geometry {
 }
 export interface Issue { code: string; level: 'block' | 'warn'; message: string; fixes: { label: string; action: Action }[] }
 export interface Drawing { design: Design; geometry: Geometry; issues: Issue[]; range: { low: number; high: number } | null; missing: string[] }
+export interface CatalogModel extends Pick<Drawing, 'design' | 'geometry' | 'range'> { id: string; name: string; blurb: string }
 export type Status = 'draft' | 'waiting' | 'sent' | 'changes' | 'approved' | 'rejected';
 export interface CustomerProject extends Drawing { name: string; status: Status; consent: boolean; callAsked: boolean; total: number | null; note: string }
 export interface Line { label: string; qty: number; unitPrice: number | null; total: number }

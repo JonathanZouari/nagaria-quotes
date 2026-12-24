@@ -23,7 +23,7 @@ const STEPS = [['מתכננים', 'בוחרים מידות, דלתות, גוון
 export const PRIVACY = 'השם, הטלפון, הכתובת ופרטי הארון נשמרים אצל הנגרייה כדי להכין הצעת מחיר וליצור קשר. כל מי שיש לו את הקישור האישי שלכם יכול לראות את התכנון. אפשר לבקש מהנגרייה למחוק את הפרטים.';
 
 export function home(): Handlers {
-  nav('<a class="end" href="#start">מתחילים לתכנן</a>');
+  nav('<a href="/catalog">קטלוג דגמים</a><a class="end" href="#start">מתחילים לתכנן</a>');
   $('#app').innerHTML = `<section id="hero"><div id="pin"><div class="in"><div id="say">${STOPS.map(([, h]) => `<div>${h}</div>`).join('')}</div><a id="skip" href="#start">דילוג לתכנון</a><button type="button" id="still"></button></div><div id="prog"><i></i></div></div></section>
 <section class="in parts"><h2>ממה בנוי הארון</h2><ul>${STOPS.slice(1, 5).map(([, h]) => `<li>${h.replace(/h2>/g, 'h3>')}</li>`).join('')}</ul></section>
 <section class="in steps">${STEPS.map(([a, b]) => `<div><h3>${a}</h3><p>${b}</p></div>`).join('')}</section>

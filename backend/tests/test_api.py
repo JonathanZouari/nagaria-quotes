@@ -159,3 +159,16 @@ def test_login_and_limits(api):
 def test_unknown_link(owner):
     assert owner.get("/api/p/nope").status_code == 409
     assert owner.get("/api/admin/projects/nope").status_code == 422
+
+
+def test_catalog_is_priced_by_the_rules_and_shows_no_cost(owner):
+    models = owner.get("/api/catalog").json()
+    assert len({m["id"] for m in models}) == len(models) >= 3
+    assert all(m.keys() == {"id", "name", "blurb", "design", "geometry", "range"} for m in models)
+    first = models[0]["range"]
+    s = owner.get("/api/admin/settings").json()
+    prices, rules = ({x["key"]: x["value"] for x in s[k]} for k in ("prices", "rules"))
+    owner.put("/api/admin/settings", json={"prices": {**prices, "labor": prices["labor"] * 2}, "rules": rules})
+    assert owner.get("/api/catalog").json()[0]["range"]["low"] > first["low"]
+    owner.put("/api/admin/settings", json={"prices": {**prices, "labor": None}, "rules": rules})
+    assert all(m["range"] is None for m in owner.get("/api/catalog").json())

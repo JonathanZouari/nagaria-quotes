@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from . import auth, db, projects
+from .catalog import catalog
 from .design import RULE_DEFS, Action, Design, apply_action, find_issues, geometry, missing_fields, parse_design
 from .errors import UserError
 from .pricing import PRICE_DEFS, line_total, price_range, sanity_gap, totals
@@ -113,6 +114,11 @@ class SettingsInput(BaseModel):
 def health() -> dict[str, bool]:
     db.query("select 1")
     return {"ok": True}
+
+
+@app.get("/api/catalog", dependencies=[limit("catalog", 120, 300)])
+def models() -> list[dict[str, Any]]:
+    return catalog()
 
 
 # ---------- customer: whoever holds the link ----------
