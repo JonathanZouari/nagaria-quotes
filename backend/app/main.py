@@ -193,7 +193,8 @@ admin = APIRouter(prefix="/api/admin", dependencies=[Depends(require_owner)])
 
 @admin.get("/projects")
 def queue() -> list[dict[str, Any]]:
-    return [{**{k: p[k] for k in ("id", "name", "status", "call_reason", "waiting_since", "created_at")}, "width": p["design"]["width"]}
+    return [{**{k: p[k] for k in ("id", "name", "status", "call_reason", "waiting_since", "created_at",
+                                   "status_since", "status_since_estimated")}, "width": p["design"]["width"]}
             for p in projects.listing()]
 
 

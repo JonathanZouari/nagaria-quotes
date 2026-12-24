@@ -1,5 +1,7 @@
 import pytest
 
+from app import db
+
 DETAILS = {"address": "הרצל 1", "floor": 2, "targetDate": "מרץ", "budgetUnknown": True}
 
 
@@ -159,3 +161,18 @@ def test_login_and_limits(api):
 def test_unknown_link(owner):
     assert owner.get("/api/p/nope").status_code == 409
     assert owner.get("/api/admin/projects/nope").status_code == 422
+
+
+def test_listing_says_since_when_a_request_has_its_status(owner):
+    _, admin = submitted(owner)
+    since = lambda: owner.get("/api/admin/projects").json()[0]["status_since"]
+    waiting = since()
+    p = owner.put(admin + "/quote", json=quote(owner.get(admin).json(), note="טיוטה")).json()
+    assert since() == waiting  # an edit is not a new status
+    owner.post(admin + "/send", json=quote(p))
+    assert since() > waiting
+    assert owner.get("/api/admin/projects").json()[0]["status_since_estimated"] is False
+    # Requests from before the column existed: estimated from the last change, and said so.
+    db.query("update projects set status_since = null")
+    row = owner.get("/api/admin/projects").json()[0]
+    assert row["status_since_estimated"] is True and row["status_since"] == owner.get(admin).json()["updated_at"]
