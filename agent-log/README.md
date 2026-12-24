@@ -1,0 +1,22 @@
+# Agent log
+
+One file per branch: `YYYY-MM-DD-<short-name>.md`. Newest first in the list below.
+Write what the code and the git history do not show: why, what failed, what is still open. Correct an entry that turns out to be wrong.
+
+```markdown
+# <task>
+Date · branch · PR
+
+**Asked:** what the user wanted
+**Done:** what changed
+**Agents:** each agent or skill that ran, what it was asked, what it found, what was done about it
+**Decisions:** what was chosen and why; who decided
+**Went wrong:** what failed and what solved it
+**Checked:** which tests ran and their result
+**Open:** what was not done or not checked
+```
+
+## Entries
+
+- [2026-12-24 Working rules and this log](2026-12-24-agent-workflow.md)
+- [2026-12-24 First version, from questionnaire to production](2026-12-24-first-version.md)
