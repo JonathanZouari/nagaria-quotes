@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>אפיון נגישות לנגרייה</title>
+<meta name="claude:search" content="Hebrew right-to-left multiple-choice questionnaire for deciding how accessibility will look on a wardrobe-planning site. Fifteen questions; each option is drawn, with a pro and a con, a free-text box and a microphone. A small working copy of the site follows the answers, with an accessibility menu for text size, contrast and motion. Olive, oak and sand colours. Also: accessibility survey, a11y spec, menu configurator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header><div class="in top">
+<div><h1>איך הנגישות תיראה באתר?</h1>
+<p>15 שאלות. בכל אחת בוחרים אפשרות, ואפשר גם להקליד או לדבר. הדגם מראה את הבחירות שלכם, והתפריט שבו עובד: נסו להגדיל את הטקסט או להפעיל ניגודיות.</p>
+<details><summary>מה דורש החוק, לפי כל זכות</summary><ul>
+<li>אתר של עסק שנותן שירות לציבור צריך להיות נגיש, לפי תקן ישראלי 5568, וצריך לכלול הצהרת נגישות.</li>
+<li>מי שקיבל הודעה על הפרה צריך לתקן תוך 60 יום. אפשר לתבוע פיצוי של עד 50,000 ₪ בלי להוכיח נזק.</li>
+<li>עוסק פטור פטור אוטומטית. עוסק מורשה עם מחזור ממוצע של עד 120,000 ₪ בשנה פטור לשלוש שנים, ואפשר להאריך. אתר חדש של עסק עם מחזור גבוה יותר צריך להיות נגיש.</li>
+<li>הדפים בכל זכות: <a href="https://www.kolzchut.org.il/he/הנגשת_אתרי_אינטרנט_ואפליקציות_לאנשים_עם_מוגבלויות">החובה</a>, <a href="https://www.kolzchut.org.il/he/פטור_מחובת_הנגשה_לאתרי_אינטרנט_ואפליקציות">הפטור</a>. זה סיכום ולא ייעוץ משפטי.</li></ul></details>
+<p id="nomicnote" hidden>הדפדפן הזה לא תומך בהקלטה. כדי לדבר במקום להקליד, פתחו את הדף ב־Chrome.</p></div>
+<div class="demo"><div id="model"></div><p><span>דגם מוקטן, המחירים לדוגמה</span> <button type="button" id="reset">איפוס הדגם</button></p></div>
+</div></header>
+<nav aria-label="מעבר בין שאלות"><div id="tape" class="in"></div>
+<div id="bar" class="in"><span id="count"></span><span id="status" role="status">טוען תשובות…</span></div></nav>
+<main id="questions" class="in"></main>
+<footer><div class="in">
+<h2>סיימתם?</h2>
+<p>חזרו לשיחה עם Claude וכתבו "סיימתי נגישות". אם למעלה כתוב שהתשובות נשמרו רק בדפדפן, העתיקו אותן מכאן והדביקו בשיחה.</p>
+<button id="copy" type="button">העתקת כל התשובות</button> <span id="copied" role="status"></span>
+<textarea id="out" readonly hidden aria-label="כל התשובות כטקסט"></textarea>
+</div></footer>
+<script src="questions.js"></script>
+<script src="mock.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

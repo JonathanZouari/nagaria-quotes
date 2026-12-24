@@ -10,8 +10,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap">
 </head>
 <body>
+<a class="skip" href="#app">דילוג לתוכן</a>
 <header id="nav"></header>
-<main id="app"></main>
+<div id="access" role="region" aria-label="התאמות נגישות" hidden></div>
+<main id="app" tabindex="-1"></main>
+<footer id="foot"><a href="/accessibility">הצהרת נגישות</a></footer>
+<div id="live" class="sr" aria-live="polite"></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -1,7 +1,8 @@
-import type { Drawing, Issue, Status } from './api';
+import { accessButton } from './access';
+import type { Design, Drawing, Issue, Status } from './api';
 import { createView, TONES } from './view3d.js';
 
-export type Handlers = Partial<Record<'click' | 'change' | 'submit' | 'scroll', (e: Event) => void>>;
+export type Handlers = Partial<Record<'click' | 'change' | 'submit' | 'scroll' | 'access', (e: Event) => void>>;
 export const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!;
 export const val = (q: string) => $<HTMLInputElement>(q).value;
 export const esc = (t: unknown) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -21,8 +22,16 @@ export const samePage = () => { const mine = page; return () => mine === page; }
 let timer = 0;
 export function toast(text: string) {
   document.getElementById('toast')?.remove();
-  const e = Object.assign(document.createElement('div'), { id: 'toast', role: 'status', textContent: text });
-  document.body.append(e); clearTimeout(timer); timer = window.setTimeout(() => e.remove(), 5000);
+  const e = Object.assign(document.createElement('div'), { id: 'toast', textContent: text });
+  document.body.append(e); clearTimeout(timer); timer = window.setTimeout(() => e.remove(), 8000);
+  announce(text);
+}
+/** Read out by screen readers. Emptied first, so the same words twice are still read twice. */
+export function announce(text: string) { const e = $('#live'); e.textContent = ''; setTimeout(() => { e.textContent = text; }, 100); }
+/** A new screen: its heading names the tab, and focus moves there so the keyboard does not start from nowhere. */
+export function arrive(focus = true) {
+  const h = $('#app h1'); document.title = `${h.textContent} | הנגרייה`;
+  if (focus && !$('#app').contains(document.activeElement)) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
 const pick = (o: Record<string, string>, k: string) => o[k] ?? k;
 export const facts = ({ design: d, geometry: g }: Drawing): [string, string][] => [
@@ -37,13 +46,21 @@ export const range = (d: Drawing) => (d.range ? `<span class="nb">${d.range.low.
 export const issueNotes = (issues: Issue[]) => issues.map((x) => `<p class="note ${x.level}">${esc(x.message)}</p>`).join('');
 
 export const view = createView();
-export function draw(d: Pick<Drawing, 'geometry'> & { design: { tone: string } }, clothes = true) {
-  const g = d.geometry;
-  view?.update(g, d.design.tone, clothes, `ארון ${cm(g.width)} על ${cm(g.height)} על ${cm(g.depth)} ס״מ, ${g.sections.length} תאים, ${g.doorCount} דלתות`);
+type Drawn = Pick<Drawing, 'geometry'> & { design: Pick<Design, 'tone'> & Partial<Design> };
+const many = (n: number, one: string, all: string) => (n === 1 ? one : `${n} ${all}`);
+export const inside = (s: { rod: boolean; shelves: number; drawers: number }) =>
+  [s.rod && 'תלייה', s.shelves && many(s.shelves, 'מדף אחד', 'מדפים'), s.drawers && many(s.drawers, 'מגירה אחת', 'מגירות')].filter(Boolean).join(', ') || 'ריק';
+/** The wardrobe in words, for whoever cannot see it. */
+export const describe = ({ design: d, geometry: g }: Drawn) =>
+  `ארון ברוחב ${cm(d.width ?? g.width)}, גובה ${cm(d.height ?? g.height)} ועומק ${cm(d.depth ?? g.depth)} ס״מ, בגוון ${TONES[d.tone as keyof typeof TONES].name}. ${many(g.doorCount, 'דלת אחת', 'דלתות')}, ${many(g.sections.length, 'תא אחד', 'תאים')}. `
+  + g.sections.map((s, i) => `תא ${i + 1}${i ? '' : ', מימין'}: ${inside({ rod: s.rodAt !== null, shelves: s.shelvesAt.length, drawers: s.drawersAt.length })}.`).join(' ');
+export function draw(d: Drawn, clothes = true) {
+  if (!view) { const p = document.getElementById('no3d'); if (p) p.textContent = `הדפדפן הזה לא מציג תלת־ממד. ${describe(d)}`; return; }
+  view.update(d.geometry, d.design.tone, clothes, describe(d) + (clothes ? ' החצים במקלדת מסובבים את הארון.' : ''));
 }
-export function mount(host: HTMLElement, mode: object, d: Parameters<typeof draw>[0], clothes = true) {
-  if (!view) { host.insertAdjacentHTML('beforeend', '<p style="padding:40px">הדפדפן הזה לא מציג תלת־ממד.</p>'); return; }
+export function mount(host: HTMLElement, mode: object, d: Drawn, clothes = true) {
+  if (!view) { host.insertAdjacentHTML('beforeend', '<p id="no3d" style="padding:40px"></p>'); draw(d); return; }
   view.mount(host, mode); draw(d, clothes);
 }
-export function nav(html: string) { $('#nav').innerHTML = `<a class="logo" href="/">הנגרייה</a>${html}`; }
+export function nav(html: string) { $('#nav').innerHTML = `<a class="logo" href="/">הנגרייה</a>${html}${accessButton()}`; }
 export function go(path: string) { history.pushState(null, '', path); dispatchEvent(new Event('popstate')); }

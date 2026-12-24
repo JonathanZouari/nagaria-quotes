@@ -72,7 +72,7 @@ export function createView() {
   scene.add(hemi, sun, fill, floor);
   const dark = new T.MeshStandardMaterial({ color: '#2b2a26', roughness: 0.45, metalness: 0.4 });
   let group = null, info = null, key = '', host = null, mode = {}, dirty = true, az = 0.5, azT = 0.5, zoom = 1, zoomT = 1, s = 0, sT = 0, door = 1, doorT = 1;
-  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const calm = () => document.documentElement.hasAttribute('data-still');
 
   function build(G, tone, clothes) {
     const k = JSON.stringify([G, tone, clothes]);
@@ -125,7 +125,7 @@ export function createView() {
   (function loop() {
     requestAnimationFrame(loop); if (!host || !host.isConnected || !info) return;
     if (mode.scroll) sT = mode.scroll();
-    const k = calm ? 1 : 0.14, step = (v, t) => (near(v, t) ? t : (dirty = true, v + (t - v) * k));
+    const k = calm() ? 1 : 0.14, step = (v, t) => (near(v, t) ? t : (dirty = true, v + (t - v) * k));
     az = step(az, azT); zoom = step(zoom, zoomT); door = step(door, doorT); s = step(s, sT);
     if (dirty) { dirty = false; render(); }
   })();
@@ -138,7 +138,8 @@ export function createView() {
     const hit = ray.intersectObject(group, true)[0]; if (hit) mode.pick(Math.max(0, Math.min(info.count - 1, Math.floor((info.W / 2 - hit.point.x) / (info.sw + info.b)))));
   });
   el.addEventListener('wheel', (e) => { if (!mode.zoom) return; e.preventDefault(); zoomT = Math.max(0.8, Math.min(2.2, zoomT * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
-  el.addEventListener('keydown', (e) => { const q = { ArrowLeft: 0.15, ArrowRight: -0.15 }[e.key]; if (q && !mode.hero) { e.preventDefault(); azT = Math.max(-1.05, Math.min(1.05, azT + q)); } });
+  el.addEventListener('keydown', (e) => { const q = { ArrowLeft: 0.15, ArrowRight: -0.15 }[e.key]; if (q && !mode.hero) { e.preventDefault(); azT = Math.max(-1.05, Math.min(1.05, azT + q)); }
+    const z = { '+': 1.1, '=': 1.1, '-': 0.9 }[e.key]; if (z && mode.zoom) zoomT = Math.max(0.8, Math.min(2.2, zoomT * z)); });
   const ro = new ResizeObserver(() => { dirty = true; });
   return {
     mount(h, m) { if (host) ro.unobserve(host); host = h; mode = m; h.prepend(el); ro.observe(h); el.style.pointerEvents = m.hero ? 'none' : ''; el.tabIndex = m.hero ? -1 : 0; azT = az = m.az ?? 0.5; zoomT = zoom = 1; doorT = door = m.doors ?? 1; dirty = true; },

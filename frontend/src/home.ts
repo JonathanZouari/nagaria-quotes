@@ -1,4 +1,6 @@
-import { api } from './api';
+import { isStill, setAccess } from './access';
+import { api, ApiError } from './api';
+import { showMistakes } from './errors';
 import { $, esc, go, mount, nav, toast, val, type Handlers } from './ui';
 
 /* The wardrobe that comes apart: 240 × 240 × 60, 26 parts. */
@@ -22,29 +24,42 @@ export const PRIVACY = 'השם, הטלפון, הכתובת ופרטי הארון
 
 export function home(): Handlers {
   nav('<a class="end" href="#start">מתחילים לתכנן</a>');
-  $('#app').innerHTML = `<section id="hero"><div id="pin"><div class="in"><div id="say">${STOPS.map(([, h]) => `<div>${h}</div>`).join('')}</div><a id="skip" href="#start">דילוג לתכנון</a></div><div id="prog"><i></i></div></div></section>
+  $('#app').innerHTML = `<section id="hero"><div id="pin"><div class="in"><div id="say">${STOPS.map(([, h]) => `<div>${h}</div>`).join('')}</div><a id="skip" href="#start">דילוג לתכנון</a><button type="button" id="still"></button></div><div id="prog"><i></i></div></div></section>
+<section class="in parts"><h2>ממה בנוי הארון</h2><ul>${STOPS.slice(1, 5).map(([, h]) => `<li>${h.replace(/h2>/g, 'h3>')}</li>`).join('')}</ul></section>
 <section class="in steps">${STEPS.map(([a, b]) => `<div><h3>${a}</h3><p>${b}</p></div>`).join('')}</section>
 <section class="start" id="start"><div class="in"><h2>מתחילים מהקיר שלכם</h2><form id="begin">
 <label class="f">שם<input id="name" autocomplete="name" required minlength="2" maxlength="80"></label>
 <label class="f">טלפון<input id="phone" type="tel" autocomplete="tel" required maxlength="40" dir="ltr" style="text-align:right"></label>
-<button class="go">לתכנון הארון</button>
+<button class="go">לתכנון הארון</button><div class="ck" id="help"><span>קשה לתכנן כאן?</span><button id="callme">תתקשרו אליי ונתכנן יחד</button></div>
 <label class="ck"><input type="checkbox" id="ok" required> קראתי איך שומרים על הפרטים שלי</label><p class="small muted ck" style="display:block">${esc(PRIVACY)}</p></form></div></section>`;
   const hero = $('#hero'), texts = [...$('#say').children], bar = $('#prog i');
-  const pos = () => Math.min(1, Math.max(0, (64 - hero.getBoundingClientRect().top) / (hero.offsetHeight - innerHeight + 64)));
+  const pos = () => (isStill() ? 0 : Math.min(1, Math.max(0, (64 - hero.getBoundingClientRect().top) / (hero.offsetHeight - innerHeight + 64))));
   mount($('#pin'), { hero: true, scroll: pos }, HERO, false);
-  let shown = -1;
+  let shown = -1, made = { who: '', token: '' }; // a failed call request is tried again on the same project
   const text = () => {
     const s = pos(), i = STOPS.findIndex(([t]) => s < t);
-    bar.style.width = `${s * 100}%`;
+    bar.style.width = `${s * 100}%`; $('#still').textContent = isStill() ? 'הפעלת תנועה' : 'עצירת תנועה';
     if (i !== shown) { shown = i; texts.forEach((e, j) => e.classList.toggle('on', i === j)); }
   };
   text();
   return {
-    scroll: text,
-    async submit() {
-      const button = $<HTMLButtonElement>('#begin button'); button.disabled = true;
-      try { go('/p/' + (await api<{ token: string }>('POST', '/projects', { name: val('#name'), phone: val('#phone'), consent: true })).token); }
-      catch (e) { toast((e as Error).message); button.disabled = false; }
+    scroll: text, access: text,
+    click(e) { if ((e.target as HTMLElement).id === 'still') { scrollTo(0, 0); setAccess({ still: !isStill() }); } },
+    async submit(e) {
+      const form = $<HTMLFormElement>('#begin'), call = (e as SubmitEvent).submitter?.id === 'callme', pressed = (e as SubmitEvent).submitter, who = val('#name') + '|' + val('#phone'), buttons = form.querySelectorAll('button');
+      buttons.forEach((b) => { b.disabled = true; });
+      try {
+        if (made.who !== who) made = { who, token: (await api<{ token: string }>('POST', '/projects', { name: val('#name'), phone: val('#phone'), consent: true })).token };
+        const { token } = made;
+        if (!call) { go('/p/' + token); return; }
+        await api('POST', `/p/${token}/call`, { text: 'ביקשו לתכנן יחד בטלפון' });
+        form.innerHTML = '<p class="ck" id="thanks" tabindex="-1">קיבלנו. הנגר יחזור אליכם ותתכננו יחד.</p>'; $('#thanks').focus();
+      } catch (x) {
+        buttons.forEach((b) => { b.disabled = false; });
+        const { message, status } = x as ApiError;
+        // 409 is the server refusing the name or the phone; its words say which.
+        if (status === 409) showMistakes(form, [{ field: $<HTMLInputElement>(message.includes('טלפון') ? '#phone' : '#name'), text: message }]); else { (pressed as HTMLElement | null)?.focus(); toast(message); }
+      }
     },
   };
 }
