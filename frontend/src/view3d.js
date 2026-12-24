@@ -1,5 +1,6 @@
 /* One WebGL canvas, moved into whichever screen is open. Lengths here are metres. */
 import * as T from 'three';
+import { clothesMesh, clothesOf } from './clothes.js';
 export const TONES = {
   oak: { name: 'אלון', c: '#d9b98a', g: '#8f6330', a: 1 }, walnut: { name: 'אגוז', c: '#7a4a2b', g: '#2f170a', a: 1.1 },
   white: { name: 'לבן', c: '#efece6', g: '#b9b2a4', a: 0.25 }, smoke: { name: 'ירוק עשן', c: '#5f6b66', g: '#3c4642', a: 0.25 } };
@@ -71,11 +72,11 @@ export function createView() {
   const floor = new T.Mesh(new T.PlaneGeometry(40, 40), new T.ShadowMaterial({ opacity: 0.2 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   scene.add(hemi, sun, fill, floor);
   const dark = new T.MeshStandardMaterial({ color: '#2b2a26', roughness: 0.45, metalness: 0.4 });
-  let group = null, info = null, key = '', host = null, mode = {}, dirty = true, az = 0.5, azT = 0.5, zoom = 1, zoomT = 1, s = 0, sT = 0, door = 1, doorT = 1;
+  let group = null, worn = null, wear = false, info = null, key = '', host = null, mode = {}, dirty = true, az = 0.5, azT = 0.5, zoom = 1, zoomT = 1, s = 0, sT = 0, door = 1, doorT = 1;
   const calm = () => document.documentElement.hasAttribute('data-still');
 
-  function build(G, tone, clothes) {
-    const k = JSON.stringify([G, tone, clothes]);
+  function build(G, tone) {
+    const k = JSON.stringify([G, tone]);
     if (k === key) return; key = k; dirty = true;
     if (group) { scene.remove(group); group.traverse((o) => { o.geometry?.dispose(); if (o.material && o.material !== dark) o.material.dispose(); }); }
     group = new T.Group(); info = partsOf(G);
@@ -94,16 +95,14 @@ export function createView() {
       group.add(o); return { ...p, o, at };
     });
     info.size = info.items.reduce((a, p) => ({ ...a, [p.group]: (a[p.group] ?? 0) + 1 }), {});
-    if (clothes) for (const p of info.items) if (p.k === 'rod') for (let i = 0; i < 6; i++) {
-      const h = 0.62 + ((i * 7) % 5) * 0.05, c = ['#e9e4d6', '#55663a', '#8a9a86', '#b0683f', '#38424a', '#cdbf9f'][i];
-      const g = new T.Mesh(new T.BoxGeometry(0.035, h, 0.4), new T.MeshStandardMaterial({ color: c, roughness: 0.95 }));
-      g.position.set(p.p[0] - p.s[0] * 0.38 + i * p.s[0] * 0.105, p.p[1] - h / 2 - 0.05, p.p[2]); g.castShadow = true; group.add(g);
-    }
-    scene.add(group); floor.position.y = -info.H / 2 - 0.001;
+    if (worn) { scene.remove(worn); for (const m of worn.children) m.dispose(); }
+    info.clothes = clothesOf(G); worn = clothesMesh(info.clothes);
+    scene.add(group, worn); floor.position.y = -info.H / 2 - 0.001;
   }
   function pose() {
     for (const p of info.items) { const k = mode.hero ? apart(p.group, p.at, info.size[p.group], s) : 0; p.o.position.set(p.p[0] + p.v[0] * k, p.p[1] + p.v[1] * k, p.p[2] + p.v[2] * k);
       if (p.k === 'door') { p.o.visible = mode.hero || door > 0.02; p.o.material.opacity = mode.hero ? 1 : door; p.o.castShadow = mode.hero || door > 0.9; for (const bar of p.o.children) bar.visible = mode.hero || door > 0.6; } }
+    worn.visible = wear && !mode.hero && door < 0.5; // behind a closed door they would stick out through it
     floor.visible = !mode.hero || s < 0.1 || s > 0.92;
   }
   function render() {
@@ -135,7 +134,7 @@ export function createView() {
   el.addEventListener('pointerup', (e) => {
     drag = null; if (moved > 5 || !mode.pick) return;
     const r = el.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam);
-    const hit = ray.intersectObject(group, true)[0]; if (hit) mode.pick(Math.max(0, Math.min(info.count - 1, Math.floor((info.W / 2 - hit.point.x) / (info.sw + info.b)))));
+    const hit = ray.intersectObjects(worn.visible ? [group, worn] : [group], true)[0]; if (hit) mode.pick(Math.max(0, Math.min(info.count - 1, Math.floor((info.W / 2 - hit.point.x) / (info.sw + info.b)))));
   });
   el.addEventListener('wheel', (e) => { if (!mode.zoom) return; e.preventDefault(); zoomT = Math.max(0.8, Math.min(2.2, zoomT * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
   el.addEventListener('keydown', (e) => { const q = { ArrowLeft: 0.15, ArrowRight: -0.15 }[e.key]; if (q && !mode.hero) { e.preventDefault(); azT = Math.max(-1.05, Math.min(1.05, azT + q)); }
@@ -143,6 +142,7 @@ export function createView() {
   const ro = new ResizeObserver(() => { dirty = true; });
   return {
     mount(h, m) { if (host) ro.unobserve(host); host = h; mode = m; h.prepend(el); ro.observe(h); el.style.pointerEvents = m.hero ? 'none' : ''; el.tabIndex = m.hero ? -1 : 0; azT = az = m.az ?? 0.5; zoomT = zoom = 1; doorT = door = m.doors ?? 1; dirty = true; },
-    update(G, tone, clothes, label) { build(G, tone, clothes); el.setAttribute('aria-label', label); dirty = true; },
+    update(G, tone) { build(G, tone); dirty = true; },
+    label(text) { el.setAttribute('aria-label', text); }, clothes(on) { wear = on; dirty = true; },
     turn(a) { azT = a; }, doors(v) { doorT = v; }, get info() { return info; }, get scroll() { return s; } };
 }

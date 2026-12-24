@@ -1,5 +1,6 @@
 import { accessButton } from './access';
 import type { Design, Drawing, Issue, Status } from './api';
+import { SIZES } from './clothes.js';
 import { createView, TONES } from './view3d.js';
 
 export type Handlers = Partial<Record<'click' | 'change' | 'submit' | 'scroll' | 'access', (e: Event) => void>>;
@@ -54,13 +55,53 @@ export const inside = (s: { rod: boolean; shelves: number; drawers: number }) =>
 export const describe = ({ design: d, geometry: g }: Drawn) =>
   `ארון ברוחב ${cm(d.width ?? g.width)}, גובה ${cm(d.height ?? g.height)} ועומק ${cm(d.depth ?? g.depth)} ס״מ, בגוון ${TONES[d.tone as keyof typeof TONES].name}. ${many(g.doorCount, 'דלת אחת', 'דלתות')}, ${many(g.sections.length, 'תא אחד', 'תאים')}. `
   + g.sections.map((s, i) => `תא ${i + 1}${i ? '' : ', מימין'}: ${inside({ rod: s.rodAt !== null, shelves: s.shelvesAt.length, drawers: s.drawersAt.length })}.`).join(' ');
-export function draw(d: Drawn, clothes = true) {
-  if (!view) { const p = document.getElementById('no3d'); if (p) p.textContent = `הדפדפן הזה לא מציג תלת־ממד. ${describe(d)}`; return; }
-  view.update(d.geometry, d.design.tone, clothes, describe(d) + (clothes ? ' החצים במקלדת מסובבים את הארון.' : ''));
+
+/* Sample clothes. The choice belongs to the browser, not to the design: it is never sent and never priced. */
+const WEAR = 'nagaria-clothes';
+let wear = false; try { wear = localStorage.getItem(WEAR) === '1'; } catch { /* private window: it still applies until the page closes */ }
+/** `doors`: 1 closed, 0 open. `follow`: the screen has no door button, so the clothes button moves the doors both ways. */
+export interface Mode { doors?: number; follow?: boolean; onDoors?: (v: number) => void; hero?: boolean; az?: number; zoom?: boolean; after?: unknown; pick?: (i: number) => void; scroll?: () => number }
+let mode: Mode = {}, shut = false, drawn: Drawn | null = null;
+const wornNow = () => wear && !shut && !mode.hero;
+function clothesNote() {
+  const has = (k: string) => view?.info?.clothes.some((p: { k: string }) => p.k === k);
+  const items = [has('shirt') && `חולצה ${cm(SIZES.shirt.long)} ס״מ`, has('towel') && `מגבת מקופלת ${cm(SIZES.towel.wide)} ס״מ`, has('coat') && `מעיל ארוך ${cm(SIZES.coat.long)} ס״מ`].filter(Boolean);
+  return items.length ? `להמחשה: ${items.join(', ')}` : 'אין בארון הזה מקום לבגדים לדוגמה';
 }
-export function mount(host: HTMLElement, mode: object, d: Drawn, clothes = true) {
+function paintClothes() {
+  if (!view || !drawn) return;
+  const on = wornNow(), note = clothesNote();
+  view.clothes(wear);
+  view.label(describe(drawn) + (on ? ` ${note}.` : '') + (mode.hero ? '' : ' החצים במקלדת מסובבים את הארון.'));
+  const button = document.getElementById('clothes'), line = document.getElementById('clothes-note');
+  if (button) button.textContent = on ? 'הסתרת בגדים' : 'הצגת בגדים';
+  if (line) { line.hidden = !on; line.textContent = note; }
+}
+export function setDoors(v: number) { shut = v > 0; view?.doors(v); paintClothes(); }
+function toggleClothes() {
+  wear = !wornNow();
+  try { localStorage.setItem(WEAR, wear ? '1' : '0'); } catch { /* as above */ }
+  if (wear && shut) (mode.onDoors ?? setDoors)(0); else if (!wear && mode.follow) setDoors(1);
+  paintClothes(); announce(wear ? `הבגדים מוצגים. ${clothesNote()}` : 'הבגדים הוסתרו');
+}
+function clothesButton(host: HTMLElement) {
+  let tools = host.querySelector('.tools');
+  if (!tools) { tools = Object.assign(document.createElement('div'), { className: 'tools' }); host.append(tools); }
+  const button = Object.assign(document.createElement('button'), { type: 'button', id: 'clothes', onclick: toggleClothes });
+  const doors = tools.querySelector('#doors'); if (doors) doors.after(button); else tools.append(button);
+  host.append(Object.assign(document.createElement('p'), { id: 'clothes-note', hidden: true }));
+}
+
+export function draw(d: Drawn) {
+  if (!view) { const p = document.getElementById('no3d'); if (p) p.textContent = `הדפדפן הזה לא מציג תלת־ממד. ${describe(d)}`; return; }
+  drawn = d; view.update(d.geometry, d.design.tone); paintClothes();
+}
+export function mount(host: HTMLElement, m: Mode, d: Drawn) {
   if (!view) { host.insertAdjacentHTML('beforeend', '<p id="no3d" style="padding:40px"></p>'); draw(d); return; }
-  view.mount(host, mode); draw(d, clothes);
+  const doors = m.follow && wear ? 0 : m.doors ?? 1;
+  mode = m; shut = doors > 0; view.mount(host, { ...m, doors });
+  if (!m.hero) clothesButton(host);
+  draw(d);
 }
 export function nav(html: string) { $('#nav').innerHTML = `<a class="logo" href="/">הנגרייה</a>${html}${accessButton()}`; }
 export function go(path: string) { history.pushState(null, '', path); dispatchEvent(new Event('popstate')); }

@@ -1,7 +1,7 @@
 import { api, type Action, type CustomerProject, type Design } from './api';
 import { isStill } from './access';
 import { PRIVACY } from './home';
-import { $, announce, arrive, cm, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, toast, val, view, type Handlers } from './ui';
+import { $, announce, arrive, cm, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, setDoors as moveDoors, toast, val, view, type Handlers } from './ui';
 import { TONES } from './view3d.js';
 
 let P: CustomerProject, url = '', past: Design[] = [], cell = 0, doors = 0, error: { id: string; text: string; value: string } | null = null, hot = '', hotTimer = 0;
@@ -145,8 +145,8 @@ function dims(project: (x: number, y: number, z: number) => [number, number]) {
 }
 function plan(): Handlers {
   $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
-  const setDoors = (v: number) => { doors = v; view?.doors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
-  mount($('#stage'), { doors, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P);
+  const setDoors = (v: number) => { doors = v; moveDoors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
+  mount($('#stage'), { doors, onDoors: setDoors, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P);
   typing = ''; setDoors(doors); panel();
   $('#panel').addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if ('num' in t.dataset) typing = t.id; });
   $('#panel').addEventListener('focusin', (e) => {
@@ -191,7 +191,7 @@ function summary(): Handlers {
 <label class="f">מתי נוח שנבוא למדוד?<input id="measure" maxlength="1000" placeholder="למשל: ראשון או שלישי אחרי 17:00"></label>
 <label class="f">משהו שחשוב שנדע?<textarea id="notes" maxlength="1000">${esc(d.notes)}</textarea></label>
 ${issueNotes(blocks)}<div class="row"><button class="go" ${blocks.length ? 'disabled' : ''}>שליחה לנגרייה</button><button type="button" id="back">חזרה לתכנון</button></div></form><div class="stage"></div></div>`;
-  mount($('.stage'), { doors: 1, az: 0.45 }, P);
+  mount($('.stage'), { doors: 1, follow: true, az: 0.45 }, P);
   const details = (): Action => {
     const budget = val('#budget');
     return { type: 'set', patch: { address: val('#address'), floor: val('#floor') === '' ? null : Number(val('#floor')), elevator: $<HTMLInputElement>('#elevator').checked,
@@ -215,7 +215,7 @@ ${issueNotes(blocks)}<div class="row"><button class="go" ${blocks.length ? 'disa
 function waiting(): Handlers {
   const no = P.status === 'rejected';
   $('#app').innerHTML = `<div class="split"><div class="side"><h1>${no ? 'לא נוכל לבצע את ההזמנה הזאת' : 'קיבלנו, הנגר בודק את הארון'}</h1><p>${no ? 'אפשר להתקשר לנגרייה כדי לחשוב יחד על פתרון אחר.' : 'ניצור קשר כדי לתאם מדידה. המחיר הסופי יופיע בקישור הזה, אז כדאי לשמור אותו.'}</p>${dl(facts(P))}</div><div class="stage"></div></div>`;
-  mount($('.stage'), { doors: 1, az: 0.45 }, P);
+  mount($('.stage'), { doors: 1, follow: true, az: 0.45 }, P);
   return {};
 }
 function quote(): Handlers {
@@ -223,7 +223,7 @@ function quote(): Handlers {
   $('#app').innerHTML = `<div class="split"><div class="side"><h1>${done ? 'תודה, ההזמנה אצל הנגר' : `הארון של ${esc(P.name)}`}</h1><div><div class="big">${money(total)}</div><p class="muted">מחיר סופי, כולל מע״מ, הובלה והתקנה</p></div>
 ${done ? '<p>ניצור קשר כדי לתאם מועד התקנה.</p>' : '<div class="row"><button class="go" id="yes" style="font-size:1.25rem;padding:13px 28px">מאשרים ומתחילים</button><button type="button" id="edit">אני רוצה לשנות משהו</button></div><form id="changes" hidden style="display:none"><label class="f">מה לשנות?<textarea id="what" required maxlength="1000"></textarea></label><button style="margin-top:10px">שליחה לנגר</button></form>'}</div><div class="stage"></div></div>
 <section class="in more"><div><h2 class="h3">מה כלול</h2>${dl(facts(P))}</div><div>${P.note ? `<h2 class="h3">הערת הנגר</h2><p style="white-space:pre-line">${esc(P.note)}</p>` : ''}</div><div><h2 class="h3">מה קורה עכשיו</h2><p>מאשרים, מתאמים מועד, והנגר מתחיל לחתוך.</p></div></section>`;
-  mount($('.stage'), { doors: 1, az: 0.55 }, P);
+  mount($('.stage'), { doors: 1, follow: true, az: 0.55 }, P);
   return {
     click(e) {
       const { id } = e.target as HTMLElement;
