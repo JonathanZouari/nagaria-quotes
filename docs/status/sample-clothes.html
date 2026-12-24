@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>בנייה: בגדים לדוגמה</title>
+<meta name="claude:search" content="Hebrew right-to-left live build tracker for one feature of a wardrobe-planning site. A timeline axis shows every stage from questionnaire to merge, marks the stage in progress and what is done, next or stuck, with a short note on each. Updates by itself while open. Olive and sand colours. Also: progress timeline, build status, roadmap, milestone tracker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f4f1e6;--soft:#e2e1cd;--ink:#23291c;--muted:#5a5f4c;--main:#55663a;--deep:#3f4d2a;--oak:#d9b98a;--line:#c3c2aa;--warn:#6b4308;--warnbg:#fbe8c4;--err:#a3291d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,Arial,sans-serif;overflow-x:clip}
+h1,h2,p,ol{margin:0;padding:0}
+.in{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--main);color:#fff;padding-block:clamp(28px,4vw,52px)}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05}
+#now{margin-top:14px;font-size:clamp(20px,2.4vw,26px);font-weight:600;max-width:60ch}
+#meter{margin-top:20px;height:14px;background:var(--deep);border-radius:8px;overflow:hidden}#meter i{display:block;height:100%;width:0;background:var(--oak);border-radius:8px;transition:width .6s}
+.meta{margin-top:10px;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 20px}
+main{padding-block:36px 56px}
+#msg{color:var(--muted)}
+ol{list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);overflow-x:auto;padding-block:8px 18px;scroll-snap-type:x proximity}
+li{position:relative;padding:44px 10px 0;scroll-snap-align:start}
+li::before{content:"";position:absolute;top:15px;inset-inline:0;height:4px;background:var(--line)}
+li.done::before,li.now::before{background:var(--main)}
+li:first-child::before{inset-inline-start:50%}li:last-child::before{inset-inline-end:50%}
+.dot{position:absolute;top:2px;inset-inline-start:calc(50% - 15px);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 14px Assistant,sans-serif;background:var(--bg);border:3px solid var(--line);color:var(--muted)}
+.done .dot{background:var(--main);border-color:var(--main);color:#fff}
+.now .dot{background:var(--oak);border-color:var(--ink);color:var(--ink);box-shadow:0 0 0 6px #d9b98a66}
+.stuck .dot{background:var(--err);border-color:var(--err);color:#fff}
+.card{text-align:center;display:grid;gap:4px}
+.card b{font-size:16px;line-height:1.3}
+.st{justify-self:center;font-size:13px;font-weight:700;border-radius:4px;padding:0 8px;background:var(--soft)}
+.done .st{background:var(--main);color:#fff}.now .st{background:var(--oak)}.stuck .st{background:var(--err);color:#fff}
+.card p{font-size:14px;color:var(--muted);line-height:1.4}
+.note{margin-top:4px;font-size:14px;background:#fff;border-radius:6px;padding:6px 8px;text-align:start}
+.stuck .note{background:var(--warnbg);color:var(--warn)}
+.now .card{background:#fff;border-radius:10px;padding:10px;box-shadow:0 8px 24px rgb(35 41 28/.14)}
+@media(prefers-reduced-motion:no-preference){.now .dot{animation:p 1.6s ease-in-out infinite alternate}@keyframes p{to{box-shadow:0 0 0 12px #d9b98a22}}}
+@media(prefers-reduced-motion:reduce){#meter i{transition:none}}
+@media(max-width:700px){ol{grid-auto-flow:row;grid-auto-columns:auto;overflow:visible}li{padding:0 48px 22px 0}li::before{top:0;bottom:0;inset-inline:auto;right:13px;width:4px;height:auto}li:first-child::before{top:15px;inset-inline-start:auto}li:last-child::before{bottom:auto;height:15px;inset-inline-end:auto}.dot{top:0;inset-inline-start:0}.card{text-align:start}.st{justify-self:start}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>בגדים לדוגמה: איפה אנחנו בבנייה</h1>
+<p id="now">טוען…</p>
+<div id="meter" role="progressbar" aria-label="התקדמות" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+<p class="meta"><span id="count"></span><span id="at"></span></p>
+</div></header>
+<main class="in">
+<p id="msg" aria-live="polite"></p>
+<ol id="axis" aria-label="שלבי הבנייה"></ol>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),esc=t=>String(t??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const WORD={done:'בוצע',now:'עכשיו',todo:'הבא בתור',stuck:'תקוע'};
+const when=ms=>{const d=new Date(ms);return isNaN(d)?'':d.toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})};
+function draw(rows){
+ if(!rows.length){$('now').textContent='עוד אין שלבים.';$('msg').textContent='';$('axis').innerHTML='';return}
+ rows.sort((a,b)=>a.n-b.n);
+ const st=r=>WORD[r.state]?r.state:'todo',done=rows.filter(r=>st(r)==='done').length,cur=rows.find(r=>st(r)==='stuck')||rows.find(r=>st(r)==='now');
+ $('now').textContent=cur?`${WORD[st(cur)]}: ${cur.title}`:done===rows.length?'כל השלבים הושלמו.':'ממתין לשלב הבא.';
+ const pct=Math.round(done/rows.length*100);$('meter').firstElementChild.style.width=pct+'%';$('meter').setAttribute('aria-valuenow',pct);
+ $('count').textContent=`${done} מתוך ${rows.length} שלבים הושלמו`;
+ const last=Math.max(...rows.map(r=>+r.at||0));$('at').textContent=last?`עודכן לאחרונה: ${when(last)}`:'';
+ $('axis').innerHTML=rows.map(r=>`<li class="${st(r)}"${st(r)==='now'||st(r)==='stuck'?' aria-current="step"':''}><span class="dot" aria-hidden="true">${esc(r.n)}</span><div class="card"><b>${esc(r.title)}</b><span class="st">${WORD[st(r)]}</span>${r.detail?`<p>${esc(r.detail)}</p>`:''}${r.note?`<p class="note">${esc(r.note)}</p>`:''}</div></li>`).join('');
+ $('axis').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});
+}
+const off='הציר מתעדכן רק כשהדף פתוח ב־Claude.';
+if(!(window.claude&&claude.use)){$('now').textContent=off}else{
+ const slow=setTimeout(()=>{$('msg').textContent='הטעינה מתעכבת…'},10000);
+ claude.use('db').then(db=>{
+  if(!db){clearTimeout(slow);$('now').textContent=off;return}
+  db.collection('steps').onSnapshot(s=>{clearTimeout(slow);$('msg').textContent='';draw(s.docs.map(d=>({...d.data()})))},
+   ()=>{clearTimeout(slow);$('msg').textContent='לא הצלחנו לטעון את השלבים. רעננו את הדף.'});
+ },()=>{clearTimeout(slow);$('now').textContent=off});
+}
+}
+</script>
+</body>
+</html>

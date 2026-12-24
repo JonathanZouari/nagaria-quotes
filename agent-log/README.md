@@ -18,6 +18,7 @@ Date · branch · PR
 
 ## Entries
 
+- [2026-12-24 Sample clothes](2026-12-24-sample-clothes.md)
 - [2026-12-24 Database through the Supabase CLI](2026-12-24-supabase-cli.md)
 - [2026-12-24 Accessibility](2026-12-24-accessibility.md)
 - [2026-12-24 Synthetic data](2026-12-24-synthetic-data.md)

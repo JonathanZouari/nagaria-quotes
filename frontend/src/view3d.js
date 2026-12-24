@@ -1,5 +1,6 @@
 /* One WebGL canvas, moved into whichever screen is open. Lengths here are metres. */
 import * as T from 'three';
+import { clothesGroup } from './clothes.js';
 export const TONES = {
   oak: { name: 'אלון', c: '#d9b98a', g: '#8f6330', a: 1 }, walnut: { name: 'אגוז', c: '#7a4a2b', g: '#2f170a', a: 1.1 },
   white: { name: 'לבן', c: '#efece6', g: '#b9b2a4', a: 0.25 }, smoke: { name: 'ירוק עשן', c: '#5f6b66', g: '#3c4642', a: 0.25 } };
@@ -31,13 +32,14 @@ function board(s, axis, seed) {
 export function partsOf(G) {
   const m = (v) => v / 1000, b = m(G.board), W = m(G.width), H = m(G.height), D = m(G.depth), sw = m(G.sectionWidth);
   const slide = m(G.slidingDepth), y0 = -H / 2 + b, inH = m(G.innerHeight), out = [];
-  const add = (k, group, s, p, v, axis = 'y') => out.push({ k, group, s, p, v, axis });
+  const add = (k, group, s, p, v, axis = 'y') => out.push({ k, group, s, p, v, axis }), cells = [];
   for (let i = 0; i < G.doorCount; i++) {
     const w = W / G.doorCount, x = W / 2 - w * (i + 0.5);
     add('door', 0, [slide ? w + 0.03 : w - 0.003, H - 0.006, b], [x, 0, D / 2 + 0.011 + (slide && i % 2 ? 0.022 : 0)], [x * 0.1, 0, 1.75]);
   }
   G.sections.forEach((s, i) => {
     const x = W / 2 - b - sw / 2 - i * (sw + b), dir = Math.sign(Math.round(x * 100)), dd = D - 0.03 - slide, z = -slide / 2 - 0.005;
+    cells.push({ x, y0, z });
     s.drawersAt.forEach((y, j) => add('drawer', 1, [sw - 0.012, m(G.drawerSpace) - 0.006, dd - 0.02], [x, y0 + m(y) + m(G.drawerSpace) / 2, z], [dir * 0.12, 0, 0.95 + j * 0.18], 'x'));
     s.shelvesAt.forEach((y) => add('shelf', 2, [sw, m(G.shelfBoard), dd], [x, y0 + m(y) + m(G.shelfBoard) / 2, z], [dir * 0.16, 0, 0.72], 'x'));
     if (s.rodAt !== null) add('rod', 2, [sw, 0.025, 0.025], [x, y0 + m(s.rodAt), z], [dir * 0.16, 0.1, 0.6]);
@@ -48,7 +50,7 @@ export function partsOf(G) {
     add('top', 3, [W - 2 * b, b, D], [0, q * (H / 2 - b / 2), 0], [0, q * 0.42, 0], 'x');
   }
   add('back', 4, [W, H, 0.006], [0, 0, -D / 2 - 0.003], [0, 0, -0.95]);
-  return { parts: out, W, H, D, sw, b, count: G.sections.length };
+  return { parts: out, W, H, D, sw, b, count: G.sections.length, cells };
 }
 
 const ease = (x) => x * x * (3 - 2 * x), clamp = (x) => Math.min(1, Math.max(0, x));
@@ -94,11 +96,9 @@ export function createView() {
       group.add(o); return { ...p, o, at };
     });
     info.size = info.items.reduce((a, p) => ({ ...a, [p.group]: (a[p.group] ?? 0) + 1 }), {});
-    if (clothes) for (const p of info.items) if (p.k === 'rod') for (let i = 0; i < 6; i++) {
-      const h = 0.62 + ((i * 7) % 5) * 0.05, c = ['#e9e4d6', '#55663a', '#8a9a86', '#b0683f', '#38424a', '#cdbf9f'][i];
-      const g = new T.Mesh(new T.BoxGeometry(0.035, h, 0.4), new T.MeshStandardMaterial({ color: c, roughness: 0.95 }));
-      g.position.set(p.p[0] - p.s[0] * 0.38 + i * p.s[0] * 0.105, p.p[1] - h / 2 - 0.05, p.p[2]); g.castShadow = true; group.add(g);
-    }
+    const worn = clothes ? clothesGroup(G, info.cells) : null;
+    if (worn) group.add(worn);
+    el.dataset.clothes = String(worn ? worn.userData.shirts : 0);
     scene.add(group); floor.position.y = -info.H / 2 - 0.001;
   }
   function pose() {
