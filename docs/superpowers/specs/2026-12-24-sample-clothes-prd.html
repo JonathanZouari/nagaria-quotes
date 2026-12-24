@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRD: בגדים לדוגמה</title>
+<meta name="claude:search" content="Hebrew right-to-left product requirements document for a sample-clothes feature in a 3D wardrobe planner: low-poly shirts on hangers on each rod and folded towels on the shelves, real size, spaced so the count follows the cell width, with a show and hide button that is remembered. Includes the decisions from a ten-question questionnaire, exact layout rules with worked numbers, edge cases, tests and acceptance criteria. Also: PRD, feature spec, design brief.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f4f1e6;--soft:#e2e1cd;--ink:#23291c;--muted:#5a5f4c;--main:#55663a;--deep:#3f4d2a;--line:#c3c2aa;--warnbg:#fbe8c4;--warn:#6b4308}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Assistant,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+.in{max-width:1040px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--main);color:#fff;padding-block:clamp(28px,4vw,52px)}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;font-weight:700}
+.meta{margin-top:10px;font-size:15px;opacity:.92}
+.sum{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px 40px;align-items:center;margin-top:24px}
+.sum p{font-size:18px}.sum p+p{margin-top:12px}
+.pic{background:var(--soft);color:var(--ink);border-radius:10px;padding:14px}
+.fit{display:flex;gap:12px;justify-content:center;align-items:flex-end}.fit .cl{height:190px;width:auto}
+figcaption{font-size:14px;font-weight:600;text-align:center;margin-top:4px}
+.pic>p{font-size:14px;color:var(--muted);margin-top:8px;text-align:center}
+nav{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}
+.scroll{display:flex;gap:4px;overflow-x:auto;padding-block:8px}.scroll a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:8px 12px;border-radius:6px;min-height:40px}.scroll a:hover{background:var(--soft)}
+main section{padding-top:44px}
+h2{font-size:clamp(26px,3.4vw,34px);line-height:1.15;margin-bottom:12px}
+h3{font-size:20px;margin:22px 0 6px}
+p,li{max-width:72ch}ul,ol{padding-inline-start:22px;display:grid;gap:6px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:6px;padding:10px 14px;margin-top:12px}
+.mine{background:#d9b98a;color:var(--ink);font-size:13px;font-weight:700;border-radius:4px;padding:0 6px;white-space:nowrap}
+code{font:15px ui-monospace,Consolas,monospace;background:#fff;border:1px solid var(--line);border-radius:4px;padding:0 5px;direction:ltr;unicode-bidi:isolate}
+.scrollx{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:8px;overflow:hidden;font-variant-numeric:tabular-nums}
+th,td{text-align:start;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{background:var(--soft);font-size:15px}
+.nums td:not(:first-child),.nums th:not(:first-child){text-align:center}
+.shape{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:20px;align-items:center}
+.shape svg{width:100%;max-height:220px;background:var(--soft);border-radius:8px;padding:10px}
+.ck li::marker{content:"☐  "}
+footer{margin-top:56px;background:var(--main);color:#fff;padding-block:28px 40px;font-size:15px}
+.cl *,.shape svg *{vector-effect:non-scaling-stroke}.cl .rod{stroke:#2b2a26;stroke-width:3;stroke-linecap:round}.hk{fill:none;stroke:#2b2a26;stroke-width:1.2}.it{stroke:#0004;stroke-width:1}.vx{fill:#fff;stroke:var(--ink);stroke-width:1}
+@media(max-width:800px){.sum,.shape{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 8px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>PRD: בגדים לדוגמה בארון</h1>
+<p class="meta">טיוטה לאישור · 24.12.2026 · ענף <code style="color:var(--ink)">feat/sample-clothes</code> · מבוסס על 10 התשובות בשאלון <code style="color:var(--ink)">intake/clothes</code></p>
+<div class="sum">
+<div>
+<p><b>מה בונים.</b> בתלת־ממד שבמסך התכנון יופיעו חולצות על קולבים על כל מוט, ומגבות מקופלות על המדפים. כולם בגודל אמיתי, והכמות נקבעת לפי מרווח קבוע, ולכן היא גדלה וקטנה עם רוחב התא.</p>
+<p><b>המתג.</b> כפתור בסרגל שעל הארון, „הסתרת בגדים" או „הצגת בגדים", בדיוק כמו כפתור הדלתות. בכניסה הראשונה הבגדים מוצגים, והבחירה נזכרת בדפדפן.</p>
+<p><b>מתי זה גמור.</b> הגאומטריה low-poly ומתאימה את עצמה לרוחב התא. בודקים את זה בבדיקות אוטומטיות ובמבט על תמונות של 3 רוחבים.</p>
+</div>
+<figure class="pic"><div class="fit"><figure><svg class="cl" viewBox="-4 -4 48 208" aria-hidden="true"><rect x="-2" y="-2" width="44" height="204" fill="#d9b98a" stroke="#8f6330"/><rect x="0" y="0" width="40" height="200" fill="#c9a77a"/><rect x="0" y="104.2" width="40" height="1.8" fill="#d9b98a" stroke="#8f6330"/><rect x="0" y="151.2" width="40" height="1.8" fill="#d9b98a" stroke="#8f6330"/><path class="hk" d="M4 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="2.25" y="9" width="3.5" height="75" rx="1" fill="#e9e4d6"/><path class="hk" d="M12 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="10.25" y="9" width="3.5" height="75" rx="1" fill="#55663a"/><path class="hk" d="M20 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="18.25" y="9" width="3.5" height="75" rx="1" fill="#8a9a86"/><path class="hk" d="M28 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="26.25" y="9" width="3.5" height="75" rx="1" fill="#b0683f"/><path class="hk" d="M36 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="34.25" y="9" width="3.5" height="75" rx="1" fill="#38424a"/><rect class="it" x="4" y="146.2" width="32" height="5" rx="2.2" fill="#e9e4d6"/><rect class="it" x="4" y="141.2" width="32" height="5" rx="2.2" fill="#55663a"/><rect class="it" x="4" y="136.2" width="32" height="5" rx="2.2" fill="#8a9a86"/><rect class="it" x="4" y="131.2" width="32" height="5" rx="2.2" fill="#b0683f"/><rect class="it" x="4" y="195" width="32" height="5" rx="2.2" fill="#b0683f"/><rect class="it" x="4" y="190" width="32" height="5" rx="2.2" fill="#38424a"/><rect class="it" x="4" y="185" width="32" height="5" rx="2.2" fill="#cdbf9f"/><rect class="it" x="4" y="180" width="32" height="5" rx="2.2" fill="#e9e4d6"/><line class="rod" x1="0" x2="40" y1="6" y2="6"/></svg><figcaption>40 ס״מ: 5 חולצות</figcaption></figure><figure><svg class="cl" viewBox="-4 -4 88 208" aria-hidden="true"><rect x="-2" y="-2" width="84" height="204" fill="#d9b98a" stroke="#8f6330"/><rect x="0" y="0" width="80" height="200" fill="#c9a77a"/><rect x="0" y="104.2" width="80" height="1.8" fill="#d9b98a" stroke="#8f6330"/><rect x="0" y="151.2" width="80" height="1.8" fill="#d9b98a" stroke="#8f6330"/><path class="hk" d="M4 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="2.25" y="9" width="3.5" height="75" rx="1" fill="#e9e4d6"/><path class="hk" d="M12 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="10.25" y="9" width="3.5" height="75" rx="1" fill="#55663a"/><path class="hk" d="M20 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="18.25" y="9" width="3.5" height="75" rx="1" fill="#8a9a86"/><path class="hk" d="M28 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="26.25" y="9" width="3.5" height="75" rx="1" fill="#b0683f"/><path class="hk" d="M36 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="34.25" y="9" width="3.5" height="75" rx="1" fill="#38424a"/><path class="hk" d="M44 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="42.25" y="9" width="3.5" height="75" rx="1" fill="#cdbf9f"/><path class="hk" d="M52 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="50.25" y="9" width="3.5" height="75" rx="1" fill="#e9e4d6"/><path class="hk" d="M60 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="58.25" y="9" width="3.5" height="75" rx="1" fill="#55663a"/><path class="hk" d="M68 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="66.25" y="9" width="3.5" height="75" rx="1" fill="#8a9a86"/><path class="hk" d="M76 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="74.25" y="9" width="3.5" height="75" rx="1" fill="#b0683f"/><rect class="it" x="4" y="146.2" width="32" height="5" rx="2.2" fill="#e9e4d6"/><rect class="it" x="4" y="141.2" width="32" height="5" rx="2.2" fill="#55663a"/><rect class="it" x="4" y="136.2" width="32" height="5" rx="2.2" fill="#8a9a86"/><rect class="it" x="4" y="131.2" width="32" height="5" rx="2.2" fill="#b0683f"/><rect class="it" x="44" y="146.2" width="32" height="5" rx="2.2" fill="#8a9a86"/><rect class="it" x="44" y="141.2" width="32" height="5" rx="2.2" fill="#b0683f"/><rect class="it" x="44" y="136.2" width="32" height="5" rx="2.2" fill="#38424a"/><rect class="it" x="44" y="131.2" width="32" height="5" rx="2.2" fill="#cdbf9f"/><rect class="it" x="4" y="195" width="32" height="5" rx="2.2" fill="#b0683f"/><rect class="it" x="4" y="190" width="32" height="5" rx="2.2" fill="#38424a"/><rect class="it" x="4" y="185" width="32" height="5" rx="2.2" fill="#cdbf9f"/><rect class="it" x="4" y="180" width="32" height="5" rx="2.2" fill="#e9e4d6"/><rect class="it" x="44" y="195" width="32" height="5" rx="2.2" fill="#cdbf9f"/><rect class="it" x="44" y="190" width="32" height="5" rx="2.2" fill="#e9e4d6"/><rect class="it" x="44" y="185" width="32" height="5" rx="2.2" fill="#55663a"/><rect class="it" x="44" y="180" width="32" height="5" rx="2.2" fill="#8a9a86"/><line class="rod" x1="0" x2="80" y1="6" y2="6"/></svg><figcaption>80 ס״מ: 10 חולצות</figcaption></figure><figure><svg class="cl" viewBox="-4 -4 128 208" aria-hidden="true"><rect x="-2" y="-2" width="124" height="204" fill="#d9b98a" stroke="#8f6330"/><rect x="0" y="0" width="120" height="200" fill="#c9a77a"/><rect x="0" y="104.2" width="120" height="1.8" fill="#d9b98a" stroke="#8f6330"/><rect x="0" y="151.2" width="120" height="1.8" fill="#d9b98a" stroke="#8f6330"/><path class="hk" d="M4 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="2.25" y="9" width="3.5" height="75" rx="1" fill="#e9e4d6"/><path class="hk" d="M12 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="10.25" y="9" width="3.5" height="75" rx="1" fill="#55663a"/><path class="hk" d="M20 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="18.25" y="9" width="3.5" height="75" rx="1" fill="#8a9a86"/><path class="hk" d="M28 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="26.25" y="9" width="3.5" height="75" rx="1" fill="#b0683f"/><path class="hk" d="M36 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="34.25" y="9" width="3.5" height="75" rx="1" fill="#38424a"/><path class="hk" d="M44 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="42.25" y="9" width="3.5" height="75" rx="1" fill="#cdbf9f"/><path class="hk" d="M52 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="50.25" y="9" width="3.5" height="75" rx="1" fill="#e9e4d6"/><path class="hk" d="M60 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="58.25" y="9" width="3.5" height="75" rx="1" fill="#55663a"/><path class="hk" d="M68 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="66.25" y="9" width="3.5" height="75" rx="1" fill="#8a9a86"/><path class="hk" d="M76 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="74.25" y="9" width="3.5" height="75" rx="1" fill="#b0683f"/><path class="hk" d="M84 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="82.25" y="9" width="3.5" height="75" rx="1" fill="#38424a"/><path class="hk" d="M92 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="90.25" y="9" width="3.5" height="75" rx="1" fill="#cdbf9f"/><path class="hk" d="M100 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="98.25" y="9" width="3.5" height="75" rx="1" fill="#e9e4d6"/><path class="hk" d="M108 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="106.25" y="9" width="3.5" height="75" rx="1" fill="#55663a"/><path class="hk" d="M116 9V4.6a1.5 1.5 0 1 1 1.5 1.5"/><rect class="it" x="114.25" y="9" width="3.5" height="75" rx="1" fill="#8a9a86"/><rect class="it" x="4" y="146.2" width="32" height="5" rx="2.2" fill="#e9e4d6"/><rect class="it" x="4" y="141.2" width="32" height="5" rx="2.2" fill="#55663a"/><rect class="it" x="4" y="136.2" width="32" height="5" rx="2.2" fill="#8a9a86"/><rect class="it" x="4" y="131.2" width="32" height="5" rx="2.2" fill="#b0683f"/><rect class="it" x="44" y="146.2" width="32" height="5" rx="2.2" fill="#8a9a86"/><rect class="it" x="44" y="141.2" width="32" height="5" rx="2.2" fill="#b0683f"/><rect class="it" x="44" y="136.2" width="32" height="5" rx="2.2" fill="#38424a"/><rect class="it" x="44" y="131.2" width="32" height="5" rx="2.2" fill="#cdbf9f"/><rect class="it" x="84" y="146.2" width="32" height="5" rx="2.2" fill="#38424a"/><rect class="it" x="84" y="141.2" width="32" height="5" rx="2.2" fill="#cdbf9f"/><rect class="it" x="84" y="136.2" width="32" height="5" rx="2.2" fill="#e9e4d6"/><rect class="it" x="84" y="131.2" width="32" height="5" rx="2.2" fill="#55663a"/><rect class="it" x="4" y="195" width="32" height="5" rx="2.2" fill="#b0683f"/><rect class="it" x="4" y="190" width="32" height="5" rx="2.2" fill="#38424a"/><rect class="it" x="4" y="185" width="32" height="5" rx="2.2" fill="#cdbf9f"/><rect class="it" x="4" y="180" width="32" height="5" rx="2.2" fill="#e9e4d6"/><rect class="it" x="44" y="195" width="32" height="5" rx="2.2" fill="#cdbf9f"/><rect class="it" x="44" y="190" width="32" height="5" rx="2.2" fill="#e9e4d6"/><rect class="it" x="44" y="185" width="32" height="5" rx="2.2" fill="#55663a"/><rect class="it" x="44" y="180" width="32" height="5" rx="2.2" fill="#8a9a86"/><rect class="it" x="84" y="195" width="32" height="5" rx="2.2" fill="#55663a"/><rect class="it" x="84" y="190" width="32" height="5" rx="2.2" fill="#8a9a86"/><rect class="it" x="84" y="185" width="32" height="5" rx="2.2" fill="#b0683f"/><rect class="it" x="84" y="180" width="32" height="5" rx="2.2" fill="#38424a"/><line class="rod" x1="0" x2="120" y1="6" y2="6"/></svg><figcaption>120 ס״מ: 15 חולצות</figcaption></figure></div><p>אותו תא בשלושה רוחבים. חולצה כל 8 ס״מ, ערימת מגבות כל 36 ס״מ.</p></figure>
+</div>
+</div></header>
+
+<nav aria-label="פרקים"><div class="in scroll">
+<a href="#why">למה</a><a href="#now">מה יש היום</a><a href="#goals">מטרות</a><a href="#decided">ההחלטות</a><a href="#rules">הכללים</a><a href="#shape">הצורה</a><a href="#toggle">המתג והמסכים</a><a href="#edges">מקרי קצה</a><a href="#tests">בדיקות</a><a href="#builder">לבונה</a>
+</div></nav>
+
+<main class="in">
+<section id="why"><h2>למה: ארון ריק לא מראה גודל</h2>
+<p>לקוח שמסתכל על תא ברוחב 80 ס״מ בתלת־ממד מתקשה לדעת כמה זה במציאות. חולצה ומגבת הן דברים שכולם מכירים. כשרואים 10 חולצות על המוט, מבינים את הרוחב. כשרואים שהחולצה נגמרת 20 ס״מ מעל המדף, מבינים את הגובה.</p>
+<p style="margin-top:10px">גודל אמיתי עושה עוד דבר: בארון רדוד החולצה בולטת החוצה, וכך הלקוח רואה בעיניים את מה שהאזהרה של הנגר על עומק התלייה אומרת במילים.</p>
+</section>
+
+<section id="now"><h2>מה יש היום: 6 קופסאות שלא משתנות</h2>
+<ul>
+<li><code>frontend/src/view3d.js</code>, בפונקציה <code>build</code>: אם <code>clothes</code> דולק, נוספות מתחת לכל מוט 6 קופסאות שטוחות בצבעים קבועים. הכמות לא תלויה ברוחב התא, אין קולבים ואין מגבות.</li>
+<li><code>frontend/src/ui.ts</code>: <code>draw</code> ו־<code>mount</code> מקבלים <code>clothes</code>, וברירת המחדל שלו <code>true</code>. דף הפתיחה מעביר <code>false</code>, וכל שאר המסכים, כולל מסך הנגר, מקבלים בגדים.</li>
+<li>אותו פרמטר שולט גם במשפט „החצים במקלדת מסובבים את הארון" שבתיאור לקורא המסך. זה צירוף מקרי, וצריך להפריד ביניהם.</li>
+<li>אין מתג, ואין דרך להסתיר את הבגדים.</li>
+</ul>
+</section>
+
+<section id="goals"><h2>מטרות, מה לא בונים, ומה ייחשב כישלון</h2>
+<h3>מטרות</h3>
+<ul><li>הלקוח מבין רוחב, גובה ועומק של תא לפי בגדים מוכרים.</li><li>הכמות והמיקום מתאימים את עצמם לכל רוחב תא, מ־25 ס״מ ועד כמה מטרים.</li><li>אפשר להסתיר ולהציג, והבחירה נזכרת.</li><li>גאומטריה low-poly, שלא מאטה את סיבוב הארון.</li></ul>
+<h3>לא בונים</h3>
+<ul><li>בגדים בסיכום, בהמתנה, בהצעה, במסך הנגר, בדף הפתיחה, בהדפסה וב־PDF.</li><li>תוכן במגירות. הן נשארות סגורות.</li><li>בחירה של סוגי בגדים או צבעים על ידי הלקוח.</li><li>הנפשה של הופעת הבגדים.</li></ul>
+<h3>ייחשב כישלון גם אם זה עובד</h3>
+<ul><li>בגד שמוקטן כדי להיכנס, כי אז הוא משקר לגבי הגודל.</li><li>הבגדים נשמרים בתכנון, משנים מחיר או מגיעים לנגר ולהצעה.</li><li>הסיבוב נעשה כבד, או שלחיצה על תא כבר לא בוחרת אותו.</li></ul>
+</section>
+
+<section id="decided"><h2>ההחלטות: כל 10 התשובות תאמו את ההמלצה</h2>
+<div class="scrollx"><table>
+<thead><tr><th>#</th><th>שאלה</th><th>ההחלטה</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>מה תלוי על המוט</td><td>חולצות על קולבים</td></tr>
+<tr><td>2</td><td>מה מקופל על המדפים</td><td>מגבות מקופלות</td></tr>
+<tr><td>3</td><td>איך הכמות משתנה עם הרוחב</td><td>מרווח קבוע</td></tr>
+<tr><td>4</td><td>בגד גדול מהתא</td><td>מידה אמיתית</td></tr>
+<tr><td>5</td><td>כמה פרטים</td><td>צללית low-poly</td></tr>
+<tr><td>6</td><td>צבעים</td><td>גוונים שקטים</td></tr>
+<tr><td>7</td><td>המתג</td><td>כפתור שהטקסט שלו מתחלף</td></tr>
+<tr><td>8</td><td>מצב בכניסה</td><td>מוצג, והבחירה נזכרת</td></tr>
+<tr><td>9</td><td>מסכים</td><td>כל מסכי הלקוח. <b>עודכן אחרי האישור: רק במסך התכנון.</b> בסיכום, בהמתנה ובהצעה הארון מוצג עם דלתות סגורות, ושם בגדים לא נראים או בולטים דרך הדלת.</td></tr>
+<tr><td>10</td><td>מתי גמור</td><td>בדיקות ומבט</td></tr>
+</tbody></table></div>
+<p style="margin-top:10px">כל השאר נקבע בהמשך המסמך. השלמות שלי, שלא נשאלו בשאלון, מסומנות <span class="mine">הצעה</span>.</p>
+</section>
+
+<section id="rules"><h2>הכללים: מספרים קבועים בסנטימטרים, מחושבים מהגאומטריה שמגיעה מהשרת</h2>
+<p>כל המידות של התא כבר מגיעות מ־<code>geometry</code> שבשרת: <code>sectionWidth</code>, <code>rodAt</code>, <code>shelvesAt</code>, <code>drawersAt</code>, <code>innerHeight</code> ו־<code>depth</code>. הבגדים רק מצוירים לפיהן. הם לא משנים מידה, לא נכנסים לתכנון ולא עוברים דרך <code>apply_action</code>, כי הם מצב תצוגה ולא שינוי בעיצוב.</p>
+<h3>חולצות על המוט</h3>
+<ul>
+<li>חולצה: אורך 75, רוחב 45 (לאורך עומק הארון), עובי 3.5. החלק העליון שלה נמצא 3 ס״מ מתחת למרכז המוט.</li>
+<li>הכמות בתא ברוחב <i>w</i>: ‏<code>n = floor((w − 8) / 8) + 1</code>. החולצות במרחק 8 ס״מ זו מזו, והקבוצה ממורכזת על המוט.</li>
+</ul>
+<div class="scrollx" style="margin-top:12px"><table class="nums">
+<thead><tr><th>רוחב התא</th><th>25</th><th>40</th><th>80</th><th>120</th><th>300</th></tr></thead>
+<tbody><tr><td>חולצות</td><td>3</td><td>5</td><td>10</td><td>15</td><td>37</td></tr>
+<tr><td>ערימות מגבות בכל מדף</td><td>1 (צרה)</td><td>1</td><td>2</td><td>3</td><td>8</td></tr></tbody></table></div>
+<h3>מגבות על המדפים</h3>
+<ul>
+<li>מגבת מקופלת: רוחב 32, עומק 30, עובי 5. בתא צר מ־36 ס״מ: ברוחב 22.</li>
+<li>מספר הערימות על משטח: ‏<code>max(1, floor((w − 4) / 36))</code>, במרחקים שווים לאורך התא.</li>
+<li>מגבות בכל ערימה: ‏<code>min(4, floor((h − 6) / 5))</code>, כאשר <i>h</i> הוא הגובה הפנוי עד המדף או התקרה שמעל. כשאין מקום למגבת אחת, הערימה לא מופיעה.</li>
+<li>המשטחים הם כל המדפים, ותחתית התא אם אין בה מגירות <span class="mine">הצעה</span>.</li>
+<li>המשטח שנמצא ישירות מתחת לבגדים התלויים נשאר ריק, כדי שיהיה ברור איפה הבגדים נגמרים. כך זה גם צויר בשאלון <span class="mine">הצעה</span>.</li>
+</ul>
+<h3>מידה אמיתית, תמיד</h3>
+<p>שום בגד לא מוקטן ולא נלחץ. בארון שהעומק הפנימי שלו קטן מ־45 ס״מ החולצה בולטת קדימה ואחורה, וגם דרך דלתות סגורות. כך זה אמור להיות: האזהרה הקיימת „העומק הפנימי הוא … ובגדים על קולב צריכים 60" כבר מסבירה את זה.</p>
+<h3>צבעים</h3>
+<p>הצבעים שכבר בקוד, לפי הסדר: <code>#e9e4d6</code> <code>#55663a</code> <code>#8a9a86</code> <code>#b0683f</code> <code>#38424a</code> <code>#cdbf9f</code>. החולצות עוברות עליהם לפי הסדר, והמגבות מאותה רשימה עם היסט, כדי ששתי ערימות סמוכות לא ייצאו באותו צבע. החומר מט, כמו היום. הצבעים לא תלויים בגוון העץ.</p>
+</section>
+
+<section id="shape"><h2>הצורה: צללית שטוחה עם עובי, בערך 100 משולשים לחולצה</h2>
+<div class="shape">
+<div><ul>
+<li><b>חולצה:</b> קו מתאר של 11 נקודות במבט מהצד: צווארון, כתפיים, שרוולים ושוליים. הוא מקבל עובי של 3.5 ס״מ לאורך המוט, עם הצללה שטוחה.</li>
+<li><b>קולב:</b> וו בצורת קשת מעל המוט, ושני מוטות כתף משופעים, בצבע הפרזול (<code>#2b2a26</code>).</li>
+<li><b>מגבת:</b> פרופיל שטוח למעלה ולמטה עם קיפול מעוגל בחזית, 3 מקטעים בקשת, ובעובי לרוחב המגבת. כמה עשרות משולשים.</li>
+<li><b>תקציב:</b> הבגדים בארון הגדול ביותר האפשרי, 6 מטר ו־10 תאים, לא עוברים 10,000 משולשים <span class="mine">הצעה</span>. בשאלון חישבנו כ־7,000 ל־70 חולצות.</li>
+</ul></div>
+<svg role="img" aria-label="צללית low-poly של חולצה על קולב, ומגבת עם קיפול מעוגל" viewBox="-26 -10 98 92"><g><polygon class="it" points="-6,0 -19,3 -22.5,22 -17,25 -17,75 17,75 17,25 22.5,22 19,3 6,0 0,4" fill="#55663a"/><circle cx="-6" cy="0" r=".9" class="vx"/><circle cx="-19" cy="3" r=".9" class="vx"/><circle cx="-22.5" cy="22" r=".9" class="vx"/><circle cx="-17" cy="25" r=".9" class="vx"/><circle cx="-17" cy="75" r=".9" class="vx"/><circle cx="17" cy="75" r=".9" class="vx"/><circle cx="17" cy="25" r=".9" class="vx"/><circle cx="22.5" cy="22" r=".9" class="vx"/><circle cx="19" cy="3" r=".9" class="vx"/><circle cx="6" cy="0" r=".9" class="vx"/><circle cx="0" cy="4" r=".9" class="vx"/><path class="hk" d="M-19 3L0 -4L19 3M0 -4V-7a2 2 0 1 1 2 2"/></g><g transform="translate(34 0) translate(0 60)"><path class="it" fill="#e9e4d6" d="M0 0H29L34 5L29 10H0Z"/><path class="fd" d="M0 5H28"/></g></svg>
+</div>
+<p class="note">אותה צורה כבר עובדת בדגם החי שבשאלון (<code>intake/clothes/three-view.js</code>). הבונה יכול להתחיל ממנה, אבל צריך להתאים אותה ל־Three.js 0.188 שבאפליקציה. בשאלון רץ r128.</p>
+</section>
+
+<section id="toggle"><h2>המתג והמסכים: כפתור אחד, ובחירה אחת לכל המסכים</h2>
+<h3>הכפתור</h3>
+<ul>
+<li>בסרגל <code>.tools</code> של מסך התכנון, אחרי „עם דלתות" ולפני „ביטול פעולה" <span class="mine">הצעה</span>.</li>
+<li>הטקסט „הסתרת בגדים" כשהבגדים מוצגים, ו„הצגת בגדים" כשהם מוסתרים, כמו <code>#doors</code>. אין <code>aria-pressed</code>, כי הטקסט עצמו אומר מה יקרה.</li>
+<li>לפחות 44 על 44, עובד במקלדת, עם מסגרת המיקוד הרגילה. השינוי מיידי, בלי הנפשה <span class="mine">הצעה</span>.</li>
+<li>כשאין תלת־ממד בדפדפן, הכפתור לא מופיע <span class="mine">הצעה</span>.</li>
+</ul>
+<h3>זיכרון</h3>
+<p>בכניסה הראשונה הבגדים מוצגים. הבחירה נשמרת ב־<code>localStorage</code> תחת <code>nagaria-clothes</code> <span class="mine">הצעה</span>, כמו העדפות הנגישות ב־<code>access.ts</code>. היא חלה על כל התכנונים באותו דפדפן. בחלון פרטי, שבו אי אפשר לשמור, המתג עובד עד שסוגרים את הדף. הבחירה לא נשמרת בשרת ולא בתכנון.</p>
+<h3>מסכים</h3>
+<div class="scrollx"><table>
+<thead><tr><th>מסך</th><th>בגדים</th></tr></thead>
+<tbody>
+<tr><td>תכנון (<code>plan</code>)</td><td>כן, עם מתג</td></tr>
+<tr><td>סיכום, המתנה, הצעה ואישור (<code>summary</code>, <code>waiting</code>, <code>quote</code>)</td><td>לא. הדלתות שם סגורות. היום יש שם בגדים, וזה שינוי</td></tr>
+<tr><td>מסך הנגר (<code>owner.ts</code>)</td><td>לא. מעבירים <code>false</code>, וזה שינוי ממה שקורה היום</td></tr>
+<tr><td>דף הפתיחה, הדפסה ו־PDF</td><td>לא, כמו היום</td></tr>
+</tbody></table></div>
+<h3>קורא מסך</h3>
+<p>כשהבגדים מוצגים, לתיאור הארון נוסף המשפט „בארון מוצגים בגדים לדוגמה בגודל אמיתי, כדי להמחיש את הגודל" <span class="mine">הצעה</span>. המשפט על החצים במקלדת יהיה תלוי רק בכך שהבמה ניתנת לסיבוב, ולא בבגדים.</p>
+</section>
+
+<section id="edges"><h2>מקרי קצה</h2>
+<div class="scrollx"><table>
+<thead><tr><th>מצב</th><th>מה קורה</th></tr></thead>
+<tbody>
+<tr><td>תא ברוחב המינימלי, 25 ס״מ</td><td>3 חולצות, וערימה אחת של מגבות צרות (22 ס״מ)</td></tr>
+<tr><td>תא רחב מאוד, 3 מטר ויותר</td><td>37 חולצות ויותר, ונשארים בתוך התקציב</td></tr>
+<tr><td>עומק פנימי קטן מ־45</td><td>הבגדים בולטים, ואזהרת העומק הקיימת מופיעה</td></tr>
+<tr><td>דלתות הזזה</td><td>הבגדים זזים עם המוט, שבדלתות הזזה נמצא מעט אחורה</td></tr>
+<tr><td>תכנון שלא נכנס לגובה (חסום)</td><td>בגדים עלולים לחפוף לחלקים אחרים. זה מקובל, כי השגיאה החוסמת כבר מוצגת</td></tr>
+<tr><td>תא בלי מוט ובלי מדפים</td><td>רק מגבות על התחתית, אם אין מגירות</td></tr>
+<tr><td>דלתות מוצגות</td><td>הבגדים מאחוריהן, ונראים בזמן שהדלתות מתחלפות</td></tr>
+<tr><td>לחיצה על בגד</td><td>בוחרת את התא, כמו לחיצה על כל חלק אחר של התא</td></tr>
+<tr><td>עצירת תנועה, ניגודיות גבוהה</td><td>אין השפעה: אין הנפשה, והתלת־ממד לא משתנה בניגודיות</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="tests"><h2>בדיקות: מה צריך לעבור כדי שזה ייחשב גמור</h2>
+<ul class="ck">
+<li>בדיקה של כללי הפריסה, בלי תלת־ממד: ברוחב 25, 40, 80, 120 ו־300 ס״מ יוצאות 3, 5, 10, 15 ו־37 חולצות. מספרי הערימות והמגבות כמו בטבלה, וכל פריט בתוך גבולות התא.</li>
+<li>בדיקת קצה לקצה חדשה ב־Playwright: הכפתור מסתיר ומציג, הטקסט שלו מתחלף, הבחירה נשארת אחרי טעינה מחדש, ובמסך הסיכום אין בגדים.</li>
+<li>תמונות של תא ברוחב 40, 80 ו־120 ס״מ, שאתם עוברים עליהן ומאשרים.</li>
+<li>הבגדים בארון של 10 תאים לא עוברים את תקציב המשולשים.</li>
+<li>לפי <code>CLAUDE.md</code>: כל הבדיקות של השרת, בנייה של האתר, כל בדיקות הדפדפן, בדיקת אבטחה, רישום ב־<code>agent-log</code>, ובקשת מיזוג ל־<code>dev</code>.</li>
+</ul>
+</section>
+
+<section id="builder"><h2>מה נשאר להחלטת הבונה</h2>
+<ul>
+<li>איך לחלק את הקוד. כדאי לשים את כללי הפריסה בפונקציה נקייה בלי Three.js, כדי שאפשר יהיה לבדוק אותה לבד.</li>
+<li>איך לבדוק את הפונקציה הזאת: בבודק המובנה של Node (<code>node --test</code>), שלא מוסיף תלות, או דרך Playwright.</li>
+<li>איך בדיקת הדפדפן יודעת כמה בגדים מוצגים, למשל מאפיין על הבמה.</li>
+<li>שימוש חוזר בגאומטריה או מיזוג שלה, אם זה נדרש לתקציב.</li>
+<li>הצורה המדויקת של הוו ושל מוטות הקולב.</li>
+</ul>
+</section>
+</main>
+<footer><div class="in">
+<p>המקורות: התשובות בשאלון <code style="color:var(--ink)">intake/clothes</code>, <code style="color:var(--ink)">backend/app/design.py</code> לכללי התא, <code style="color:var(--ink)">frontend/src/view3d.js</code> ו־<code style="color:var(--ink)">ui.ts</code> למה שקיים היום. השלב הבא אחרי אישור: תוכנית עבודה.</p>
+</div></footer>
+</body>
+</html>
