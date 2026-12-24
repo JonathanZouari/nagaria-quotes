@@ -31,17 +31,17 @@ docker run -d --name nagaria-db -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432
 
 cd backend                       # fill .env from .env.example first
 uv venv && uv pip install -r requirements-dev.txt
-.venv/Scripts/python -m uvicorn app.main:app --port 8000 --env-file .env
+.venv/Scripts/python -m uvicorn app.main:app --port 8010 --env-file .env
 
 cd frontend
-npm install && npm run dev       # http://localhost:5173
+npm install && BACKEND_URL=http://localhost:8010 npm run dev -- --port 5180   # http://localhost:5180
 ```
 
 ## Tests
 
 ```bash
 cd backend && .venv/Scripts/python -m pytest -q --cov=app          # empties the local tables
-cd frontend && BASE_URL=http://localhost:5173 OWNER_PASSWORD=... npm run e2e   # adds a request: never against production
+cd frontend && BASE_URL=http://localhost:5180 OWNER_PASSWORD=... npm run e2e   # adds a request: never against production
 ```
 
 ## Good to know
