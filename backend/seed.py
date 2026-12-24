@@ -6,7 +6,7 @@ from typing import Any
 from app import db, projects
 from app.design import parse_design
 
-ALLOWED = {"dev", "public"}  # never "prod": the carpenter works there
+ALLOWED = {"dev"}  # never "prod": the carpenter works there
 PHONE = "0500000"  # marks invented customers, so a re-run can find them
 
 
