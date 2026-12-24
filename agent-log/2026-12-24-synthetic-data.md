@@ -15,7 +15,8 @@
 
 **Went wrong**
 - `DEV_DB` and `PROD_DB` in `.secrets/supabase.env` are passwords, not addresses. Passing one to `psycopg.connect` prints it in the error. Use `railway run` instead, which supplies `DATABASE_URL` without showing it.
+- `railway run` on Windows does not accept a program path with forward slashes: `'.venv\Scripts\python'` works in Git Bash.
 
-**Checked:** 50 backend tests, frontend build, 2 browser tests on the local app.
+**Checked:** 50 backend tests, frontend build, 2 browser tests on the local app. Then run for real: 24 rows added on development and visible in its owner area; production refused and is still empty.
 
 **Open:** changing the development database password, which was shown in the session output by the mistake above. Waits for the user.
