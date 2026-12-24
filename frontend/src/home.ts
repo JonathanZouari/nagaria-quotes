@@ -34,7 +34,7 @@ export function home(): Handlers {
 <label class="ck"><input type="checkbox" id="ok" required> קראתי איך שומרים על הפרטים שלי</label><p class="small muted ck" style="display:block">${esc(PRIVACY)}</p></form></div></section>`;
   const hero = $('#hero'), texts = [...$('#say').children], bar = $('#prog i');
   const pos = () => (isStill() ? 0 : Math.min(1, Math.max(0, (64 - hero.getBoundingClientRect().top) / (hero.offsetHeight - innerHeight + 64))));
-  mount($('#pin'), { hero: true, scroll: pos }, HERO, false);
+  mount($('#pin'), { hero: true, scroll: pos }, HERO);
   let shown = -1, made = { who: '', token: '' }; // a failed call request is tried again on the same project
   const text = () => {
     const s = pos(), i = STOPS.findIndex(([t]) => s < t);

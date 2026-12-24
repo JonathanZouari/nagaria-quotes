@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<!-- Generated from docs/prd/sample-clothes.md. Change the text there first. -->
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>PRD: בגדים לדוגמה בארון</title>
+<meta name="claude:search" content="Hebrew right-to-left product requirements document (PRD) for showing sample clothes inside a 3D wardrobe planner: problem, goals, users, scope, 17 numbered requirements, acceptance criteria, risks and stages. Opens with a drawn wardrobe whose shirts and towels can be shown or hidden. Olive, oak and sand colours. Also: feature spec, product brief.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f4f1e6;--soft:#e2e1cd;--ink:#23291c;--muted:#5a5f4c;--main:#55663a;--line:#7d7e63}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Assistant,Arial,sans-serif}
+.in{max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--main);color:#fff}
+header .in{display:grid;gap:32px;align-items:center;padding-block:36px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.1;font-weight:600;margin:0 0 16px}
+header p{margin:0 0 10px;max-width:60ch}
+code{font:.88em Consolas,monospace;overflow-wrap:anywhere;background:#7d7e6326;border-radius:4px;padding:1px 5px}header code{background:#ffffff26}
+#pic{background:var(--soft);border-radius:10px;padding:18px;color:var(--ink);text-align:center}
+#pic svg{display:block;width:100%;max-height:360px;margin-bottom:14px}
+#pic p{font-size:15px;min-height:1.6em;margin:10px auto 0}
+button{font:600 17px/1.4 Assistant,Arial,sans-serif;min-height:44px;padding:8px 20px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+:focus-visible{outline:3px solid #1b5fd0;outline-offset:2px}
+nav{position:sticky;top:0;background:var(--soft);z-index:1}
+nav .in{display:flex;overflow-x:auto;gap:4px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;padding:10px;min-height:44px}nav a:hover{text-decoration:underline}
+main{padding-block:12px 64px}
+section{padding-block:30px;border-bottom:1px solid #7d7e6355}section:last-child{border:0}
+h2{font-size:28px;line-height:1.2;font-weight:600;margin:0 0 14px}h3{font-size:20px;margin:26px 0 8px}
+section>p{max-width:70ch;margin:0 0 14px}ul,ol{margin:0 0 14px;padding-inline-start:24px}li{margin-bottom:6px;max-width:75ch}
+table{width:100%;border-collapse:collapse;margin:0 0 16px}
+th{text-align:start;font-size:15px;color:var(--muted);border-bottom:2px solid var(--main)}
+th,td{padding:10px 12px;vertical-align:top}td{border-bottom:1px solid #7d7e6344}td:first-child{font-weight:600}
+.req{list-style:none;padding:0}.req li{display:flex;gap:14px;max-width:none;padding:10px 12px;margin:0;border-bottom:1px solid #7d7e6344}
+.req li:target{background:#fff}.id{flex:0 0 38px;color:var(--main)}
+.prop{font-size:14px;font-weight:600;background:#fbe8c4;color:#6b4308;border-radius:4px;padding:0 7px;white-space:nowrap}
+@media(min-width:760px){header .in{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+@media(max-width:600px){th,td{padding:8px 6px}table{font-size:16px}}
+@media print{@page{size:A4;margin:16mm}body{background:#fff;font-size:11pt}nav,button{display:none}header{background:none;color:var(--ink)}header .in{grid-template-columns:1.4fr 1fr;padding:0 0 12px}#pic svg{max-height:220px}.in{padding:0}h2,h3,thead{break-after:avoid}tr,li{break-inside:avoid}section{padding-block:14px}*{print-color-adjust:exact}}
+</style></head><body>
+<header><div class="in"><div><h1>בגדים לדוגמה בארון</h1><p><b>סטטוס:</b> פותח ונבדק מקומית, עוד לא באתר הפיתוח · <b>תאריך:</b> 24.12.2026 · <b>ענף:</b> <code dir="ltr">feat/sample-clothes</code></p>
+<p><b>מקור:</b> שאלון של 10 שאלות, כולן נענו · <b>איך בונים:</b> <code dir="ltr">docs/superpowers/specs/2026-12-24-sample-clothes-design.md</code> · <b>המוצר כולו:</b> <code dir="ltr">PRD.md</code></p>
+<p>מה שמסומן <span class="prop">הצעה</span> הוא השלמה של Claude ולא נאמר בשאלון.</p></div>
+<div id="pic"><div id="art"></div><button type="button" id="tog"></button><p id="cap" role="status"></p></div></div></header>
+<nav aria-label="תוכן העניינים"><div class="in"><a href="#s1">תקציר</a><a href="#s2">הבעיה</a><a href="#s3">מטרות</a><a href="#s4">משתמשים</a><a href="#s5">היקף</a><a href="#s6">דרישות</a><a href="#s7">תנאי קבלה</a><a href="#s8">סיכונים</a><a href="#s9">שלבים</a><a href="#s10">שאלות שנסגרו</a></div></nav>
+<main class="in">
+<section id="s1"><h2>1. תקציר</h2>
+<p>כפתור אחד על הארון מציג או מסתיר חולצות על קולבים, מעיל ארוך ומגבות מקופלות, כולם במידות אמיתיות. כך הלקוח מבין כמה נכנס לארון, בלי לדמיין סנטימטרים.</p>
+</section>
+<section id="s2"><h2>2. הבעיה</h2>
+<ul><li>הלקוח לא מכיר מונחי נגרות ויודע מידות רק בערך (<code dir="ltr">PRD.md</code>, סעיף 4). קשה לדעת מהמספרים אם 76 ס״מ תלייה מספיקים.</li><li>היום יש על כל מוט 6 תיבות צבעוניות, בכל רוחב. תא של 40 ס״מ ותא של 90 ס״מ נראים מלאים באותה מידה, ולכן הציור מטעה.</li><li>אין מגבות על המדפים, ואי אפשר להסתיר את הבגדים ולראות את הארון עצמו.</li></ul>
+</section>
+<section id="s3"><h2>3. מטרות</h2>
+<table><thead><tr><th scope="col">מטרה</th><th scope="col">איך יודעים שהצליח</th></tr></thead><tbody><tr><td>הלקוח מבין כמה נכנס</td><td><span class="prop">הצעה</span> 4 מתוך 5 אנשים שלא מכירים את האתר מעריכים נכון, עד 2 חולצות, כמה נכנסות לתא</td></tr><tr><td>רואים ארון רדוד מדי</td><td>הבגד בולט החוצה, לצד האזהרה הקיימת</td></tr><tr><td>אפשר לראות את הארון נקי</td><td>לחיצה אחת מסתירה הכול</td></tr></tbody></table>
+<p>האתר לא מודד שימוש, והפיצ'ר לא מוסיף מעקב. לכן ההצלחה נבדקת מול אנשים.</p>
+<p><b>ייחשב ככישלון גם אם הכול עובד טכנית:</b> פריט שנמתח או מוקטן כדי להיכנס, או בגדים שמשנים תכנון או מחיר.</p>
+</section>
+<section id="s4"><h2>4. משתמשים</h2>
+<ul><li><b>לקוח בתכנון:</b> "אני רוצה לראות בגדים בארון, כדי להחליט כמה תלייה וכמה מדפים אני צריך."</li><li><b>לקוח שקיבל הצעה:</b> "אני רוצה לראות שהארון מתאים לי, לפני שאני מאשר."</li><li><b>בעל הנגרייה:</b> "אני רוצה ארון ריק כדי לבדוק את המבנה, ובגדים כשאני מסביר ללקוח."</li></ul>
+</section>
+<section id="s5"><h2>5. היקף</h2>
+<p><b>בפנים:</b> חמשת המסכים עם ארון: תכנון, סיכום, המתנה, הצעה ואזור הנגר.</p>
+<p><b>בחוץ:</b> הזזה או בחירה של בגדים, נעליים, תיקים ומצעים, מודלים מ־Blender, דף הבית, שינוי בשרת או במחיר.</p>
+</section>
+<section id="s6"><h2>6. דרישות</h2>
+<h3>המתג</h3>
+<ul class=req><li id="C1"><b class="id">C1</b><span>בכל אחד מחמשת המסכים יש כפתור "הצגת בגדים" או "הסתרת בגדים", לפי מה שרואים עכשיו.</span></li><li id="C2"><b class="id">C2</b><span>בכניסה הראשונה הארון ריק.</span></li><li id="C3"><b class="id">C3</b><span>הבחירה נשמרת בדפדפן ותקפה בכל המסכים.</span></li><li id="C4"><b class="id">C4</b><span>הצגה כשהדלתות סגורות פותחת אותן.</span></li><li id="C5"><b class="id">C5</b><span>בתכנון, הסתרה לא סוגרת דלתות. בסיכום, בהמתנה ובהצעה היא סוגרת, כי אין שם כפתור דלתות <span class="prop">הצעה</span>.</span></li><li id="C6"><b class="id">C6</b><span>המתג לא משנה את התכנון, את המחיר או את "ביטול פעולה", ולא שולח בקשה לשרת.</span></li></ul>
+<h3>הבגדים</h3>
+<ul class=req><li id="C7"><b class="id">C7</b><span>המידות קבועות <span class="prop">הצעה</span>: חולצה 75 ס״מ אורך, מעיל 92, שניהם ברוחב 55, ומגבת מקופלת 33 על 25 ובגובה 7.</span></li><li id="C8"><b class="id">C8</b><span>החולצות במרווח קבוע של 5.5 ס״מ <span class="prop">הצעה</span>, ותופסות כ־70% מהמוט.</span></li><li id="C9"><b class="id">C9</b><span>מעיל ארוך אחד בכל הארון, במקום חולצה.</span></li><li id="C10"><b class="id">C10</b><span>מגבות ברוב המדפים, וכשליש נשארים ריקים.</span></li><li id="C11"><b class="id">C11</b><span>בגד רחב מעומק הארון בולט מקדימה.</span></li><li id="C12"><b class="id">C12</b><span>פריט שאין לו מספיק גובה לא מוצג.</span></li><li id="C13"><b class="id">C13</b><span>הסידור קבוע, ולא קופץ כשמשנים מידה.</span></li></ul>
+<h3>מידות, נגישות ומצבי קצה</h3>
+<ul class=req><li id="C14"><b class="id">C14</b><span>כשרואים בגדים מופיעה שורה "להמחשה" עם המידות של הפריטים שמוצגים.</span></li><li id="C15"><b class="id">C15</b><span>הכפתור עובד במקלדת, גודלו 44 על 44 לפחות, והוא ברור בניגודיות גבוהה, בטקסט גדול ובטלפון.</span></li><li id="C16"><b class="id">C16</b><span>קורא מסך מקריא את השינוי, ותיאור הארון מזכיר שיש בגדים.</span></li><li id="C17"><b class="id">C17</b><span>בלי תלת־ממד בדפדפן אין מתג ואין שורת מידות. בלי אפשרות שמירה, הבחירה תקפה עד סגירת הדף.</span></li></ul>
+</section>
+<section id="s7"><h2>7. תנאי קבלה</h2>
+<table><thead><tr><th scope="col">#</th><th scope="col">מצב</th><th scope="col">תוצאה</th></tr></thead><tbody><tr><td>1</td><td>לקוח חדש פותח תכנון</td><td>ארון ריק, וכפתור "הצגת בגדים"</td></tr><tr><td>2</td><td>מציגים ומרעננים את הדף</td><td>הבגדים עדיין מוצגים</td></tr><tr><td>3</td><td>סוגרים דלתות ולוחצים "הצגת בגדים"</td><td>הדלתות נפתחות והבגדים נראים</td></tr><tr><td>4</td><td>תא תלייה של 40, 76 ו־90 ס״מ</td><td>5, 9 ו־11 פריטים על המוט, כולל המעיל</td></tr><tr><td>5</td><td>דלתות פתיחה, עומק 60</td><td>שום בגד לא בולט</td></tr><tr><td>6</td><td>דלתות פתיחה, עומק 40</td><td>הבגדים בולטים כ־18 ס״מ, והאזהרה מופיעה</td></tr><tr><td>7</td><td>דלתות הזזה, עומק 60</td><td>הבגדים בולטים כ־8 ס״מ, והאזהרה מופיעה</td></tr><tr><td>8</td><td>מציגים ומסתירים</td><td>טווח המחיר ו"ביטול פעולה" לא משתנים</td></tr><tr><td>9</td><td>דף הבית</td><td>בלי שינוי</td></tr></tbody></table>
+</section>
+<section id="s8"><h2>8. סיכונים</h2>
+<table><thead><tr><th scope="col">סיכון</th><th scope="col">מענה</th></tr></thead><tbody><tr><td>הלקוח חושב שהבגדים הם הבטחה לקיבולת</td><td>המילה "להמחשה" בשורת המידות</td></tr><tr><td>לקוח לא שם לב לכפתור, כי הארון נפתח ריק</td><td>הכפתור מופיע עם שאר כפתורי הארון. אם יתברר שלא מוצאים אותו, משנים את ברירת המחדל</td></tr><tr><td>הנגר מופתע שהבגדים נעלמו</td><td>לעדכן אותו לפני העלייה לאוויר. לחיצה אחת מחזירה אותם</td></tr><tr><td>האטה בארון גדול במחשב חלש</td><td>צורות פשוטות, והצגה והסתרה בלי לבנות את הארון מחדש. בודקים עם 10 תאים</td></tr></tbody></table>
+</section>
+<section id="s9"><h2>9. שלבים</h2>
+<ol><li><b>פיתוח</b> בענף <code dir="ltr">feat/sample-clothes</code>, עם בדיקות לכל תנאי קבלה.</li><li><b>בדיקות:</b> כל הבדיקות הקיימות והחדשות, ובדיקת אבטחה.</li><li><b>אתר הפיתוח:</b> מיזוג ל־<code dir="ltr">dev</code> ובדיקה של בעלת המוצר.</li><li><b>ייצור:</b> מיזוג ל־<code dir="ltr">main</code>, רק לפי בקשה.</li></ol>
+</section>
+<section id="s10"><h2>10. שאלות שנסגרו</h2>
+<p>חמש שאלות שלא נשאלו בשאלון. בעלת המוצר ענתה עליהן ב־24.12.2026. עדיין כדאי שהנגר עצמו יאשר את המידות ב־C7.</p>
+<table><thead><tr><th scope="col">#</th><th scope="col">שאלה</th><th scope="col">אפשרויות</th><th scope="col">הוחלט</th></tr></thead><tbody><tr><td>1</td><td><b>האם גם אצל הנגר הארון ייפתח ריק?</b> היום הוא רואה בגדים תמיד.</td><td>א. ריק, כמו אצל הלקוח · ב. עם בגדים</td><td>א. ריק</td></tr><tr><td>2</td><td><b>האם המידות ב־C7 מתאימות?</b> שאלה לנגר, כי לפיהן הלקוח ישפוט את הארון.</td><td>א. כן · ב. הנגר נותן מידות אחרות</td><td>א. כן</td></tr><tr><td>3</td><td><b>איך ההצעה נפתחת אצל לקוח שבחר להציג בגדים?</b></td><td>א. ארון פתוח עם בגדים · ב. ארון סגור, והבגדים רק בלחיצה</td><td>א. פתוח עם בגדים</td></tr><tr><td>4</td><td><b>האם להפנות לקוח חדש לכפתור?</b> הארון נפתח ריק, ואפשר לפספס אותו.</td><td>א. בלי רמז · ב. משפט קצר ליד הכפתור, עד הלחיצה הראשונה</td><td>א. בלי רמז, ובודקים מול אנשים</td></tr><tr><td>5</td><td><b>האם לכתוב גם כמה נכנס?</b> למשל "בתא הזה יש מקום לכ־13 חולצות". זה עונה ישר על מטרת הפיצ'ר, אבל עלול להישמע כהתחייבות.</td><td>א. לא, רק ציור ומידות · ב. כן, מספר משוער לכל תא</td><td>א. לא</td></tr></tbody></table>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const C=['#8a9a86','#e9e4d6','#55663a','#b0683f','#cdbf9f','#38424a'];
+function cloth(x,y,len,c){const s=len>80?62:46;
+ return `<path d="M${x-3} ${y}a3 3 0 1 1 3 3v5" fill="none" stroke="#23291c"/><path d="M${x-2} ${y+7}L${x-6} ${y+12}V${y+len}H${x+6}V${y+12}L${x+2} ${y+7}z" fill="${c}" stroke="#23291c88" stroke-width=".7"/><path d="M${x-6} ${y+12}l5 2V${y+s}h-5z" fill="#0002"/>`}
+function towels(x,y,n,k){let t='';for(let i=0;i<n;i++)t+=`<rect x="${x}" y="${y-7*(i+1)}" width="33" height="6.6" rx="3" fill="${['#fff','#cdbf9f','#8a9a86'][(i+k)%3]}" stroke="#23291c88" stroke-width=".7"/><path d="M${x+3} ${y-7*i-3.6}h27" stroke="#23291c44" stroke-width=".6"/>`;return t}
+function side(k){const w=k==1?31:50,x=35-1-w/2+(k?0:9),f=w/50;
+ const shirt=k==2?'':`<g transform="translate(${x} 14) scale(${f})"><path d="M-2 0a3 3 0 1 1 3 3v4" fill="none" stroke="#23291c" stroke-width="1.5"/><path d="M-6 8L-21 14L-25 52L-17 53L-15 30V78H15V30L17 53L25 52L21 14L6 8Q0 14-6 8z" fill="#8a9a86" stroke="#23291c" stroke-width=".8"/><path d="M0 12V78" stroke="#23291c66"/></g>`;
+ return `<svg viewBox="-22 -4 100 112" aria-hidden="true"><path d="M0 0h35v4H4v96h31v4H0z" fill="#d9b98a" stroke="#8f6330"/><circle cx="17.5" cy="14" r="2" fill="#2b2a26"/>${shirt}</svg>`}
+function ward(o){if('side'in o)return side(o.side);
+ const H=238,W=236,B=1.8,sw=(W-4*B)/3,Y=h=>H-B-h,X=i=>W-B-sw-i*(sw+B),wood='fill="#d9b98a" stroke="#8f6330" stroke-width=".7"';
+ let g=`<rect width="${W}" height="${H}" fill="#c4a273" stroke="#8f6330"/>`;
+ const R=(x,y,w,h)=>g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" ${wood}/>`;
+ R(0,0,W,B);R(0,H-B,W,B);for(let i=0;i<4;i++)R(i*(sw+B),0,B,H);
+ R(X(0),Y(20),sw,20);R(X(0),Y(40),sw,20);for(const h of[10,30])g+=`<rect x="${X(0)+sw/2-10}" y="${Y(h)-1}" width="20" height="2" fill="#2b2a26"/>`;
+ R(X(0),Y(41.8),sw,B);for(let i=1;i<6;i++)R(X(1),Y(39*i+B),sw,B);R(X(2),Y(136),sw,B);
+ for(const i of[0,2])g+=`<rect x="${X(i)}" y="${Y(229.5)}" width="${sw}" height="2.5" fill="#2b2a26"/>`;
+ if(o.on!==0){const y=Y(228.4),n=[9,12,4][o.fill||0];
+  for(const i of[0,2]){const m=i==0&&!o.coat&&n==12?11:n;for(let j=0;j<m;j++){const coat=!o.coat&&i==0&&j==m-1;g+=cloth(X(i)+7.5+j*5.5+(coat?5:0),y,coat?92:75,coat?'#38424a':C[(j+i)%5])}}
+  const lv=[[4,3],[3,0],[0,0],[4,4],[2,3],[0,0]],a=X(1)+3,b=a+36,t=o.tow||0;
+  for(let i=0;i<6;i++){const y=Y(i?39*i+B:0),[p,q]=t==1?[4,4]:t==2?(i==3?[3,0]:[0,0]):lv[i];g+=towels(a,y,p,i)+towels(b,y,q,i+1)}
+  g+=towels(X(0)+3,Y(41.8),3,1)+towels(X(2)+3,Y(0),4,0);if(t==1)g+=towels(X(0)+39,Y(41.8),3,2)+towels(X(2)+39,Y(0),4,1)}
+ if(o.doors){const w=W/6;for(let i=0;i<6;i++){R(i*w,0,w,H);g+=`<rect x="${i%2?i*w+4:i*w+w-6}" y="102" width="2" height="34" fill="#2b2a26"/>`}}
+ let h=H+4;if(o.pill){h+=36;const off=o.pill==2;g+=`<g transform="translate(${W/2-28} ${H+10})" opacity="${off?.45:1}"><rect width="56" height="26" rx="13" fill="${off?'#7d7e63':'#55663a'}"/><circle cx="${off?43:13}" cy="13" r="10" fill="#fff"/></g>`}
+ return `<svg viewBox="-3 -2 ${W+6} ${h}" ${o.label?`role="img" aria-label="${o.label}"`:'aria-hidden="true"'}>${g}</svg>`}
+
+
+let on=1;
+const paint=()=>{$('art').innerHTML=ward({on,label:on?'ארון של 240 ס״מ עם חולצות, מעיל ומגבות':'ארון של 240 ס״מ, ריק'});$('tog').textContent=on?'הסתרת בגדים':'הצגת בגדים';$('cap').textContent=on?'להמחשה: חולצה 75 ס״מ, מגבת מקופלת 33 ס״מ, מעיל ארוך 92 ס״מ':'כך ייראה הארון בכניסה הראשונה'};
+$('tog').onclick=()=>{on=on?0:1;paint()};paint();
+}
+</script></body></html>
