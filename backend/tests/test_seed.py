@@ -20,7 +20,7 @@ def test_seed_covers_every_status_and_keeps_real_customers(owner):
 
 
 def test_seed_refuses_production(api, monkeypatch):
-    monkeypatch.setattr(seed, "ALLOWED", {"dev"})
+    monkeypatch.setattr(seed, "ALLOWED", {"another area"})
     with pytest.raises(SystemExit):
         seed.seed()
     assert db.query("select 1 from projects") == []

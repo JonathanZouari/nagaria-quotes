@@ -6,7 +6,7 @@ Product: `PRD.md`. Design: `DESIGN.md`. `mockup/` and `intake/` are the earlier 
 ```
 backend/    Python: FastAPI + Postgres. All sizes, rules and prices are decided here.
 frontend/   HTML, CSS, TypeScript + Three.js, built by Vite and served by Caddy. Caddy passes /api to the backend.
-supabase/   The migration that splits one Supabase project into two closed areas, dev and prod.
+supabase/   The database: migrations and the settings of the local copy, for the Supabase CLI.
 ```
 
 ## Environments
@@ -27,7 +27,7 @@ Work on `dev`, check it on the development site, then merge into `main`.
 ## Run locally
 
 ```bash
-docker run -d --name nagaria-db -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:17-alpine
+supabase db start                # Postgres on port 55422, built from supabase/migrations. Needs Docker
 
 cd backend                       # fill .env from .env.example first
 uv venv && uv pip install -r requirements-dev.txt
@@ -36,6 +36,24 @@ uv venv && uv pip install -r requirements-dev.txt
 cd frontend
 npm install && BACKEND_URL=http://localhost:8010 npm run dev -- --port 5180   # http://localhost:5180
 ```
+
+## Changing the database
+
+The tables are defined only in `supabase/migrations`. The backend no longer creates them.
+
+```bash
+supabase migration new <name> </dev/null    # then write the SQL in the new file
+supabase db reset --local                   # rebuilds the local database from all migrations, and empties it
+supabase db push --linked --dry-run         # shows what would run in the cloud
+supabase db push --linked                   # runs it
+```
+
+- **Both areas share one cloud database, so a push reaches every migration in the folder.** Write a change for `dev.` first.
+  When it works on the development site, add a second migration with the same change for `prod.`, and push it before merging into `main`.
+- Push before the code that needs the change is deployed. Add columns; do not rename or remove one the running code still uses.
+- End a new table with `alter table <area>.<table> owner to nagaria_<area>`, or the backend cannot use it.
+- Never edit a migration that was already pushed. Write a new one.
+- A new computer needs `supabase login` and `supabase link --project-ref <ref>` once.
 
 ## Invented customers for the development site
 
@@ -56,4 +74,3 @@ cd frontend && BASE_URL=http://localhost:5180 OWNER_PASSWORD=... npm run e2e   #
 ## Good to know
 
 - The starting prices are an invented estimate. The carpenter must go over them in `/admin/settings` before a real quote.
-- The tables are created from `backend/schema.sql` when the backend starts. It only adds what is missing; changing an existing column needs a migration.

@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-os.environ.update(DATABASE_URL=os.environ.get("TEST_DATABASE_URL", "postgresql://postgres:postgres@localhost:55432/postgres"),
+os.environ.update(DATABASE_URL=os.environ.get("TEST_DATABASE_URL", "postgresql://postgres:postgres@127.0.0.1:55422/postgres?options=-crole%3Dnagaria_dev%20-csearch_path%3Ddev"),
                   OWNER_PASSWORD="test-password", SESSION_SECRET="test-secret", INSECURE_COOKIE="1")
 
 from fastapi.testclient import TestClient  # noqa: E402
