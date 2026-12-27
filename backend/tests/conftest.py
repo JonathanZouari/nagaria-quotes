@@ -3,7 +3,7 @@ import os
 import pytest
 
 os.environ.update(DATABASE_URL=os.environ.get("TEST_DATABASE_URL", "postgresql://postgres:postgres@127.0.0.1:55422/postgres?options=-crole%3Dnagaria_dev%20-csearch_path%3Ddev"),
-                  OWNER_PASSWORD="test-password", SESSION_SECRET="test-secret", INSECURE_COOKIE="1")
+                  OWNER_PASSWORD="test-password", SESSION_SECRET="test-secret", INSECURE_COOKIE="1", OPENAI_API_KEY="")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -21,7 +21,7 @@ def server():
 
 @pytest.fixture
 def api(server):
-    db.query("truncate projects, settings")
+    db.query("truncate projects, settings, conversations")
     auth._hits.clear()
     server.cookies.clear()
     return server

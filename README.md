@@ -21,7 +21,7 @@ Work on `dev`, check it on the development site, then merge into `main`.
 
 | Service | Variables |
 |---|---|
-| backend | `DATABASE_URL`, `OWNER_PASSWORD` (login to `/admin`), `SESSION_SECRET`, `PORT` |
+| backend | `DATABASE_URL`, `OWNER_PASSWORD` (login to `/admin`), `SESSION_SECRET`, `PORT`, `OPENAI_API_KEY` (voice agent; without it the button is hidden) |
 | frontend | `BACKEND_URL` (private address of the backend), `PORT` |
 
 ## Run locally
@@ -70,6 +70,13 @@ Their links change each time. It refuses to run on production.
 cd backend && .venv/Scripts/python -m pytest -q --cov=app          # empties the local tables
 cd frontend && BASE_URL=http://localhost:5180 OWNER_PASSWORD=... npm run e2e   # adds a request: never against production
 ```
+
+## Voice agent
+
+The browser talks to OpenAI directly; `backend/app/voice.py` opens the call, holds the key, and ends the call after 8 minutes.
+Limits: 5 calls a day for a customer and 30 for the whole site (`projects.py`). Set a spending limit in the OpenAI account as well.
+The automatic tests never call OpenAI. After changing the model or the instructions, have a real conversation in Hebrew.
+Push the two `voice_conversations` migrations to the cloud database before deploying this code.
 
 ## Good to know
 
