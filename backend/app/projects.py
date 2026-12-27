@@ -3,7 +3,7 @@ Every write names the statuses it is allowed from, so a stale screen cannot over
 import re
 import secrets
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from psycopg.types.json import Jsonb
@@ -17,6 +17,7 @@ from .settings import get_settings
 
 Row = dict[str, Any]
 CLOSED = "ההצעה כבר נשלחה לנגרייה, ולכן אי אפשר לשנות אותה עכשיו. רעננו את הדף."
+CALLS_PER_CUSTOMER, CALLS_PER_DAY = 5, 30
 NOT_FOUND = "הקישור לא נמצא."
 NOT_EDITABLE = "הפנייה השתנתה מאז שפתחת אותה. צריך לרענן את הדף."
 
@@ -25,6 +26,11 @@ class QuoteLine(BaseModel):
     label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
     qty: Annotated[float, Field(ge=0, le=100_000, allow_inf_nan=False)]
     unitPrice: Annotated[float, Field(ge=-1_000_000, le=1_000_000, allow_inf_nan=False)] | None
+
+
+class Line(BaseModel):
+    who: Literal["customer", "agent"]
+    text: Annotated[str, Field(max_length=1000)]
 
 
 class QuoteInput(BaseModel):
@@ -122,6 +128,36 @@ def request_call(token: str, reason: str) -> Row:
         """update projects set call_reason = %(reason)s, waiting_since = coalesce(waiting_since, now()), updated_at = now()
            where token = %(token)s and consent_at is not null returning *""",
         {"token": token, "reason": reason.strip() or "הלקוח ביקש שיחה"}, NOT_FOUND)
+
+
+def start_conversation(token: str) -> Row:
+    # Every call costs money, so there is a limit for one customer and one for the whole site.
+    return _change(
+        """insert into conversations (project_id)
+           select p.id from projects p
+           where p.token = %(token)s and p.consent_at is not null and p.status in ('draft', 'changes')
+             and (select count(*) from conversations c where c.project_id = p.id and c.started_at > now() - interval '1 day') < %(mine)s
+             and (select count(*) from conversations c where c.started_at > now() - interval '1 day') < %(all)s
+           returning *""",
+        {"token": token, "mine": CALLS_PER_CUSTOMER, "all": CALLS_PER_DAY},
+        "אי אפשר לפתוח עכשיו שיחה נוספת עם הסוכן. אפשר להמשיך בכפתורים, או לבקש שנתקשר.")
+
+
+def drop_conversation(id: UUID) -> None:
+    query("delete from conversations where id = %(id)s", {"id": id})
+
+
+def save_conversation(token: str, id: UUID, lines: list[Line], summary: str) -> Row:
+    return _change(
+        """update conversations c set lines = %(lines)s, summary = %(summary)s from projects p
+           where c.id = %(id)s and p.id = c.project_id and p.token = %(token)s and c.started_at > now() - interval '1 hour'
+           returning c.*""",
+        {"id": id, "token": token, "lines": Jsonb([x.model_dump() for x in lines]), "summary": summary}, NOT_FOUND)
+
+
+def conversations(id: UUID) -> list[Row]:
+    return query("""select started_at, lines, summary from conversations
+                    where project_id = %(id)s and lines <> '[]' order by started_at desc limit 20""", {"id": id})
 
 
 def approve(token: str, total: int) -> Row:

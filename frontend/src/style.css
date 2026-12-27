@@ -47,6 +47,12 @@ label.f{display:grid;gap:5px;font-weight:600}
 .tools{position:absolute;top:16px;inset-inline:16px;display:flex;flex-wrap:wrap;gap:8px;z-index:2;pointer-events:none}.tools button{pointer-events:auto;font-size:1rem;min-height:44px;padding:6px 14px}.tools .undo{margin-inline-start:auto}
 .dims{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.dims path{stroke:var(--ink);stroke-width:1.2;fill:none}.dims rect{fill:var(--soft)}.dims text{font:600 1rem Assistant,Arial;fill:var(--ink);text-anchor:middle;dominant-baseline:central;direction:rtl}.dims .hot path{stroke:var(--err);stroke-width:3}.dims .hot text{fill:var(--err)}
 #pricebar{grid-column:1/-1;background:var(--main);color:var(--on);display:flex;align-items:center;gap:20px;padding-inline:24px;box-shadow:0 -8px 24px rgb(35 41 28/.14);z-index:3}#pricebar strong{font-size:1.75rem;line-height:1}#pricebar .btn{margin-inline-start:auto;background:var(--surface);color:var(--ink);border-color:var(--surface)}
+/* voice agent */
+#right{position:relative}#voice{position:absolute;bottom:16px;inset-inline-end:16px;z-index:3;width:min(21rem,calc(100% - 32px));background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;display:grid;gap:10px}
+#voice .row b{margin-inline-end:auto}#voice .row button{padding-inline:12px}#mute[aria-pressed=true]{background:var(--main);color:var(--on);border-color:var(--main)}
+#voice-log{display:grid;gap:8px;max-height:min(30vh,14rem);overflow-y:auto}#voice-log:empty{display:none}#voice-log p{padding:8px 12px;border-radius:10px;border:1px solid var(--line);justify-self:end;max-width:90%}#voice-log .customer{background:var(--main);color:var(--on);border-color:var(--main);justify-self:start}
+#write{display:grid;grid-template-columns:1fr auto;gap:8px}
+.talk{margin-top:12px;border:1px solid var(--line);border-radius:6px;padding:10px 14px}.talk summary{cursor:pointer;font-weight:600}.talk p{margin-top:8px}
 /* summary, quote, owner */
 .split{display:grid;grid-template-columns:minmax(340px,2fr) 3fr;min-height:calc(100vh - 64px)}.split{background:linear-gradient(to left,var(--bg) 40%,var(--soft) 40%)}.split>.stage{background:var(--soft);min-height:380px;height:calc(100vh - 64px);position:sticky;top:64px}
 .side{padding:clamp(28px,4vw,64px);display:flex;flex-direction:column;gap:18px;justify-content:center}
@@ -64,7 +70,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{f
 .scroll{overflow-x:auto}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:20px 56px;padding-block:32px 72px}
 #toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:6px;z-index:30;max-width:90vw}
-@media(max-width:900px){.plan{display:flex;flex-direction:column;height:auto}#right{order:-1;display:block}#right .stage{height:46vh;min-height:300px}#panel{overflow:visible}#pricebar{position:sticky;bottom:0;min-height:72px;flex-wrap:wrap;padding-block:8px;gap:4px 14px}#pricebar strong{font-size:1.375rem}.split,.own,.task,.two,.steps,.more,.start form{grid-template-columns:minmax(0,1fr)}.split{background:none}.split>.stage{order:-1;position:relative;top:0;height:46vh}#say{top:auto;bottom:200px;width:auto;inset-inline-end:20px}}
+@media(max-width:900px){.plan{display:flex;flex-direction:column;height:auto}#right{order:-1;display:block}#right .stage{height:46vh;min-height:300px}#panel{overflow:visible}#voice{position:static;width:auto;border-radius:0}#pricebar{position:sticky;bottom:0;min-height:72px;flex-wrap:wrap;padding-block:8px;gap:4px 14px}#pricebar strong{font-size:1.375rem}.split,.own,.task,.two,.steps,.more,.start form{grid-template-columns:minmax(0,1fr)}.split{background:none}.split>.stage{order:-1;position:relative;top:0;height:46vh}#say{top:auto;bottom:200px;width:auto;inset-inline-end:20px}}
 [data-still] *{animation:none!important;transition:none!important}
 .narrow{max-width:28.75rem;margin:8vh auto;padding:0 20px;display:grid;gap:16px}
 textarea{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px 12px;width:100%;min-height:88px;resize:vertical}

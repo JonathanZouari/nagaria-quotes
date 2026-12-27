@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from . import auth, db, projects
+from . import auth, db, projects, voice
 from .design import RULE_DEFS, Action, Design, apply_action, find_issues, geometry, missing_fields, parse_design
 from .errors import UserError
 from .pricing import PRICE_DEFS, line_total, price_range, sanity_gap, totals
@@ -68,6 +68,7 @@ def customer_view(p: dict[str, Any]) -> dict[str, Any]:
     """Never cost, profit or price lines."""
     quoted = p["status"] in ("sent", "approved")
     return {"name": p["name"], "status": p["status"], "consent": p["consent_at"] is not None, "callAsked": bool(p["call_reason"]),
+            "voice": voice.enabled(),
             "total": p["total"] if quoted else None, "note": p["owner_note"] if quoted else "",
             **drawing(Design.model_validate(p["design"]))}
 
@@ -79,6 +80,7 @@ def owner_view(p: dict[str, Any]) -> dict[str, Any]:
     keep = ("id", "token", "name", "phone", "status", "margin_pct", "vat_pct", "total", "owner_note", "customer_note",
             "measure_request", "call_reason", "waiting_since", "created_at", "updated_at")
     return {**{k: p[k] for k in keep}, **drawing(design), "lines": lines,
+            "conversations": projects.conversations(p["id"]),
             "sums": lines and totals(lines, p["margin_pct"], p["vat_pct"]),
             "gap": None if p["total"] is None else sanity_gap(design, rules, prices, p["total"])}
 
@@ -94,6 +96,15 @@ class NewCustomer(NewProject):
 
 class Note(BaseModel):
     text: Text = ""
+
+
+class Offer(BaseModel):
+    sdp: Annotated[str, Field(min_length=1, max_length=20_000)]
+
+
+class Conversation(BaseModel):
+    lines: Annotated[list[projects.Line], Field(max_length=200)]
+    summary: Text = ""
 
 
 class Approval(BaseModel):
@@ -155,6 +166,26 @@ def submit(token: str, body: Note) -> dict[str, Any]:
 @customer.post("/call")
 def call(token: str, body: Note) -> dict[str, Any]:
     return customer_view(projects.request_call(token, body.text))
+
+
+@customer.post("/voice", dependencies=[limit("voice", 10, 3600)])
+def talk(token: str, body: Offer) -> dict[str, Any]:
+    if not voice.enabled():
+        raise UserError("הסוכן הקולי לא זמין כרגע. אפשר להמשיך בכפתורים.")
+    p = projects.by_token(token)
+    id = projects.start_conversation(token)["id"]
+    try:
+        sdp = voice.connect(body.sdp, p["id"], drawing(Design.model_validate(p["design"])))
+    except Exception:
+        projects.drop_conversation(id)  # a call that never started does not count
+        raise
+    return {"id": id, "sdp": sdp, "seconds": voice.MAX_SECONDS}
+
+
+@customer.put("/voice/{id}")
+def save_talk(token: str, id: UUID, body: Conversation) -> dict[str, bool]:
+    projects.save_conversation(token, id, body.lines, body.summary)
+    return {"ok": True}
 
 
 @customer.post("/approve")

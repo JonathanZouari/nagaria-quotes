@@ -1,8 +1,9 @@
 import { api, type Action, type CustomerProject, type Design } from './api';
 import { isStill } from './access';
 import { PRIVACY } from './home';
-import { $, announce, arrive, cm, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, toast, val, view, type Handlers } from './ui';
+import { $, announce, arrive, cm, describe, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, toast, val, view, type Handlers } from './ui';
 import { TONES } from './view3d.js';
+import { mountVoice, stopVoice } from './voice';
 
 let P: CustomerProject, url = '', past: Design[] = [], cell = 0, doors = 0, error: { id: string; text: string; value: string } | null = null, hot = '', hotTimer = 0;
 
@@ -16,7 +17,7 @@ const none: Handlers = {};
 let handlers = none;
 /** One set of listeners that always points at the screen now showing. */
 const live: Handlers = { click: (e) => handlers.click?.(e), change: (e) => handlers.change?.(e), submit: (e) => handlers.submit?.(e) };
-function show(next: () => Handlers): Handlers { const again = handlers !== none; scrollTo(0, 0); handlers = next(); arrive(again); return live; }
+function show(next: () => Handlers): Handlers { const again = handlers !== none; stopVoice(); scrollTo(0, 0); handlers = next(); arrive(again); return live; }
 function callButton() {
   nav(P.consent && P.status !== 'rejected' ? `<button type="button" class="end" id="call" ${P.callAsked ? 'aria-disabled="true"' : ''}>${P.callAsked ? 'נחזור אליכם בטלפון' : 'רוצים שנתקשר?'}</button>` : '');
   document.getElementById('call')?.addEventListener('click', async () => {
@@ -66,15 +67,17 @@ const rangeText = (d: CustomerProject) => Object.assign(document.createElement('
 
 /* Changes run one after another, each on the result of the one before, so fast clicks are never lost. */
 let line: Promise<unknown> = Promise.resolve();
-function change(make: () => Action | Design, id = '', undo = false) {
-  const current = samePage();
-  line = line.then(async () => {
-    if (!current()) return;
+/** Resolves to why the change was refused, or to nothing when it was made. */
+function change(make: () => Action | Design, id = '', undo = false): Promise<string> {
+  const current = samePage(), left = 'הדף נסגר';
+  const done = line.then(async () => {
+    if (!current()) return left;
+    let refused = '';
     const before = P.design, warned = P.issues.map((x) => x.message);
     try {
       const what = make();
       const next: CustomerProject = 'type' in what ? await api('POST', url + '/action', what) : await api('PUT', url + '/design', what);
-      if (!current()) return;
+      if (!current()) return left;
       P = next;
       error = null;
       const said = whatChanged(before, P.design), news = P.issues.filter((x) => !warned.includes(x.message)).map((x) => ` שימו לב: ${x.message}`).join('');
@@ -82,14 +85,18 @@ function change(make: () => Action | Design, id = '', undo = false) {
       if (!undo) past = [...past, before].slice(-30);
       cell = Math.min(cell, P.design.sections.length - 1);
     } catch (e) {
-      const text = (e as Error).message;
+      const text = refused = (e as Error).message;
       const field = document.getElementById(id) as HTMLInputElement | null;
       if (field) error = { id, text, value: field.value }; else toast(text);
     }
     if (document.getElementById('panel')) panel();
+    return refused;
   });
-  return line;
+  line = done;
+  return done;
 }
+/** The order details are not part of what is undone. */
+const undoLast = () => change(() => { const last = past.at(-1); if (!last) throw new Error('אין מה לבטל.'); past = past.slice(0, -1); const { address, floor, elevator, targetDate, budget, budgetUnknown, notes: text } = P.design; return { ...last, address, floor, elevator, targetDate, budget, budgetUnknown, notes: text }; }, '', true);
 function valueOf(id: string, d: Design): number {
   if (isNum(id)) return d[id] / 10;
   const m = /^(shelves|drawers)(\d+)$/.exec(id);
@@ -143,11 +150,32 @@ function dims(project: (x: number, y: number, z: number) => [number, number]) {
     return `<g class="${hot === k ? 'hot' : ''}"><path d="M${x1} ${y1}L${x2} ${y2}M${x1 - nx} ${y1 - ny}l${2 * nx} ${2 * ny}M${x2 - nx} ${y2 - ny}l${2 * nx} ${2 * ny}"/><rect x="${x - 24}" y="${y - 12}" width="48" height="24"/><text x="${x}" y="${y}">${t}</text></g>`;
   }).join('');
 }
+/** What the voice agent asked for, done with the same actions as the buttons. It gets back the wardrobe as it is now. */
+async function agent(name: string, args: Record<string, unknown>, setDoors: (v: number) => void): Promise<string> {
+  let refused = '';
+  if (name === 'update_wardrobe') {
+    const patch = { ...args };
+    for (const k of Object.keys(NUMS)) if (typeof patch[k] === 'number') { patch[k] = Math.round(patch[k] * 10); mark(k); }
+    if (['doors', 'tone', 'material', 'finish'].some((k) => k in patch)) setDoors(1);
+    refused = await change(() => ({ type: 'set', patch }));
+  } else if (name === 'set_section_count') { setDoors(0); refused = await change(() => ({ type: 'sectionCount', count: Number(args.count) })); }
+  else if (name === 'set_section') {
+    const { number, ...patch } = args, index = Number(number) - 1;
+    setDoors(0); cell = Math.max(0, index);
+    refused = await change(() => { if (!P.design.sections[index]) throw new Error('אין תא כזה.'); return { type: 'section', index, patch }; });
+  } else if (name === 'undo') refused = await undoLast();
+  else if (name === 'request_call') { P = { ...P, callAsked: (await api<CustomerProject>('POST', url + '/call', { text: String(args.reason).slice(0, 1000) })).callAsked }; callButton(); return 'הבקשה נשמרה. הנגר יחזור ללקוח בטלפון.'; }
+  else throw new Error('אין כלי כזה.');
+  return [refused ? `לא בוצע: ${refused}` : 'בוצע.', describe(P), ...facts(P).map(([k, t]) => `${k}: ${t}.`), `טווח מחיר: ${rangeText(P)}.`,
+    ...P.issues.map((x) => `${x.level === 'block' ? 'אי אפשר לבנות כך' : 'אזהרה'}: ${x.message}${x.fixes.length ? ` אפשרויות: ${x.fixes.map((f) => f.label).join(' או ')}.` : ''}`),
+    P.missing.length ? `פרטים חסרים: ${P.missing.join(', ')}.` : 'כל הפרטים מלאים.'].join('\n');
+}
 function plan(): Handlers {
   $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
   const setDoors = (v: number) => { doors = v; view?.doors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
   mount($('#stage'), { doors, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P);
   typing = ''; setDoors(doors); panel();
+  if (P.voice) mountVoice($('#right'), url, (name, args) => agent(name, args, setDoors));
   $('#panel').addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if ('num' in t.dataset) typing = t.id; });
   $('#panel').addEventListener('focusin', (e) => {
     const at = (e.target as HTMLElement).closest('.cell'); if (!at) return;
@@ -164,7 +192,7 @@ function plan(): Handlers {
       else if (D.fix) { const [i, j] = D.fix.split(':').map(Number), { action } = P.issues[i].fixes[j]; void change(() => action); }
       else if (D.turn) view?.turn(+D.turn);
       else if (b.id === 'doors') setDoors(doors ? 0 : 1);
-      else if (b.id === 'undo' && past.length) void change(() => { const last = past.at(-1)!; past = past.slice(0, -1); const { address, floor, elevator, targetDate, budget, budgetUnknown, notes: text } = P.design; return { ...last, address, floor, elevator, targetDate, budget, budgetUnknown, notes: text }; }, '', true);
+      else if (b.id === 'undo' && past.length) void undoLast();
       else if (b.id === 'next') void line.then(() => { if (error) toast(error.text); else show(summary); });
     },
     change(e) {
