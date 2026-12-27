@@ -18,7 +18,11 @@ API = "https://api.openai.com/v1/realtime/calls"
 MODEL = "gpt-realtime-2.1-mini"  # the cheapest realtime model
 MAX_SECONDS = 480
 
-_CM = {"type": "number", "description": "בסנטימטרים. שניים ארבעים = 240, מטר וחצי = 150"}
+SIZES = {"width": "רוחב הארון", "height": "גובה הארון", "depth": "עומק הארון"}
+
+
+def _cm(k: str) -> dict[str, Any]:
+    return {"type": "number", "description": f"{SIZES[k]}, בסנטימטרים. שניים ארבעים = 240, מטר וחצי = 150, שלושה מטר = 300, שישים = 60"}
 
 
 def _tool(name: str, description: str, required: tuple[str, ...] = (), **fields: dict[str, Any]) -> dict[str, Any]:
@@ -33,7 +37,7 @@ def _choice(names: dict[str, str]) -> dict[str, Any]:
 _INT, _BOOL, _TEXT = {"type": "integer"}, {"type": "boolean"}, {"type": "string"}
 TOOLS = [
     _tool("update_wardrobe", "משנה מידות, מראה ופרטי הזמנה. שולחים רק את מה שהלקוח ביקש לשנות.",
-          width=_CM, height=_CM, depth=_CM,
+          **{f"{k}_cm": _cm(k) for k in SIZES},
           doors=_choice({"hinged": "דלתות פתיחה", "sliding": "דלתות הזזה"}),
           material=_choice(MATERIALS), finish=_choice(FINISHES),
           tone=_choice({"oak": "אלון", "walnut": "אגוז", "white": "לבן", "smoke": "ירוק עשן"}),
@@ -43,8 +47,10 @@ TOOLS = [
           budget={**_INT, "description": "תקציב בשקלים"}, budgetUnknown={**_BOOL, "description": "הלקוח לא יודע מה התקציב"},
           notes={**_TEXT, "description": "דברים שחשוב שהנגר ידע. מחליף את ההערות הקודמות"}),
     _tool("set_section_count", "קובע לכמה תאים הארון מחולק לרוחבו.", ("count",), count=_INT),
-    _tool("set_section", "משנה תא אחד. תא 1 הוא הימני. שולחים רק את מה שמשתנה.", ("number",),
-          number=_INT, rod={**_BOOL, "description": "מוט תלייה"}, shelves=_INT, drawers=_INT),
+    _tool("set_section", "משנה תא אחד. שולחים רק את מה שמשתנה.", ("number",),
+          number={**_INT, "description": "סופרים מימין לשמאל: הימני הוא 1, והשמאלי הוא המספר הגבוה ביותר. בארון של 3 תאים האמצעי הוא 2 והשמאלי הוא 3"},
+          rod={**_BOOL, "description": "מוט תלייה"},
+          shelves={**_INT, "description": "כמה מדפים יהיו בתא בסך הכול"}, drawers={**_INT, "description": "כמה מגירות יהיו בתא בסך הכול"}),
     _tool("undo", "מבטל את השינוי האחרון בארון."),
     _tool("request_call", "מבקש שהנגר יחזור ללקוח בטלפון.", ("reason",), reason={**_TEXT, "description": "סיכום קצר של הסיבה"}),
 ]
@@ -52,10 +58,13 @@ TOOLS = [
 RULES = """אתה סוכן קולי אוטומטי של הנגרייה, שעוזר ללקוח לתכנן ארון קיר. הלקוח רואה את הארון על המסך תוך כדי השיחה.
 - מדברים עברית יומיומית, במשפטים קצרים ובפנייה ברבים. שאלה אחת בכל פעם, ורק על מה שחסר. בלי מונחי נגרות, או עם הסבר קצר.
 - בפתיחה: להגיד במשפט אחד שמדבר סוכן אוטומטי, ולשאול מה רוחב הקיר.
+- כל תשובה עד שני משפטים קצרים. לא מקריאים את כל המידות או את כל מה שהכלי החזיר, רק את מה שהשתנה עכשיו.
 - כל שינוי בארון נעשה רק בכלים. לא אומרים ששינוי בוצע לפני שהכלי החזיר תשובה. אם הכלי סירב, מסבירים למה.
+- כל המידות בסנטימטרים, בכלים ובדיבור. רוחב, גובה ועומק הם שלושה דברים שונים: משנים רק את מה שהלקוח אמר בשמו, ומה שכבר נקבע נשאר.
 - אחרי כל מידה חוזרים עליה בקול. אם לא ברור מה נאמר, שואלים שוב ולא מנחשים.
-- כשהכלי מחזיר אזהרה, מסבירים אותה במשפט, מציעים את הפתרונות שהוא נותן, והלקוח מחליט.
-- מחיר: רק טווח המחיר שהכלי החזיר, ותמיד בתוספת שהמחיר הסופי נקבע אחרי מדידה ואישור הנגר. לא מבטיחים מחיר סופי, הנחה או מועד אספקה.
+- משנים רק מה שהלקוח ביקש במפורש. אם הוא ענה "כן" כשהוצעו שתי אפשרויות, שואלים איזו מהן.
+- כשהכלי מחזיר אזהרה, מסבירים אחת בכל פעם, במשפט, ושואלים איזה פתרון הלקוח מעדיף. פתרון שהלקוח לא בחר לא מבצעים, כי הוא משנה את המחיר. אזהרה שכבר נאמרה לא חוזרים עליה.
+- מחיר אומרים כששואלים עליו: רק טווח המחיר שהכלי החזיר, ותמיד בתוספת שהמחיר הסופי נקבע אחרי מדידה ואישור הנגר. לא מבטיחים מחיר סופי, הנחה או מועד אספקה.
 - אחרי הארון עצמו שואלים על הפרטים החסרים: כתובת, קומה, מועד רצוי ותקציב.
 - כשהכול מוכן מבקשים מהלקוח ללחוץ על "לסיכום", לבדוק ולשלוח. אי אפשר לשלוח בשיחה.
 - אם הלקוח מבקש לדבר עם אדם, או מתלונן: משתמשים ב־request_call.
@@ -67,12 +76,15 @@ def enabled() -> bool:
 
 
 def _session(drawing: dict[str, Any]) -> dict[str, Any]:
-    design = {k: v for k, v in drawing["design"].items() if k not in ("address", "notes", "targetDate")}
-    state = {"design_mm": design, "range": drawing["range"], "missing": drawing["missing"],
+    # Sizes under the names and in the unit of the tools: given millimetres here, the model sent millimetres back.
+    design = {f"{k}_cm" if k in SIZES else k: v / 10 if k in SIZES else v
+              for k, v in drawing["design"].items() if k not in ("address", "notes", "targetDate")}
+    design["sections"] = [{"number": i, **s} for i, s in enumerate(design["sections"], 1)]
+    state = {"design": design, "rightmost_section": 1, "leftmost_section": len(design["sections"]), "range": drawing["range"], "missing": drawing["missing"],
              "issues": [i["message"] for i in drawing["issues"]]}
     return {
         "type": "realtime", "model": MODEL, "output_modalities": ["audio"], "max_output_tokens": 1500,
-        "instructions": f"{RULES}\n\nהארון כרגע (מידות במילימטרים):\n{json.dumps(state, ensure_ascii=False)}",
+        "instructions": f"{RULES}\n\nהארון כרגע:\n{json.dumps(state, ensure_ascii=False)}",
         "audio": {"input": {"transcription": {"model": "gpt-transcribe", "languages": ["he"]},
                             "noise_reduction": {"type": "far_field"},
                             "turn_detection": {"type": "semantic_vad"}},

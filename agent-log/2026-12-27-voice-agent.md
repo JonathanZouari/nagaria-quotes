@@ -17,12 +17,14 @@
 - Agent: the agent cannot submit the request. The customer checks the summary page and sends.
 
 **Went wrong**
+- The first real call failed every change: the state was in millimetres and the tools in centimetres, and all three sizes had the same description, so the model sent 3000 for 300 and put a depth in the width. Tests with a pretend OpenAI cannot show this; hold a real call after changing the instructions or tools.
+- The summary came back as a reply to the customer until it was given the transcript as its input.
 - psycopg's binary build was blocked by Windows on this computer. `PSYCOPG_IMPL=python` with a libpq on the PATH works.
 
-**Checked:** 56 backend tests; 9 browser tests, with OpenAI played by the page.
+**Checked:** 56 backend tests; 9 browser tests, with OpenAI played by the page. Five real calls with generated Hebrew speech, about 0.03 to 0.06 dollars a minute-long call: sizes, doors, tone, sections, address, undo, a call request and the summary worked.
 
 **Open**
-- **No real call was made: there was no key.** Hebrew quality, spoken sizes (PRD stage 0: 95% of 50 sentences), delay and real cost are unknown.
-- The `conversations` table for `prod`, in a second migration, before this reaches `main`. The dev migration was not pushed to any cloud database.
+- The cheap model still makes mistakes: once it removed the rod when asked to remove shelves, and some of its Hebrew is odd. PRD stage 0 (95% of 50 sentences) was not measured. `MODEL` in `voice.py` switches to `gpt-realtime-2.1`, about three times the price. The user chose cheap for now.
+- Real people, microphones and noise were not tested.
+- The migrations were not pushed to a cloud database, and nothing was deployed.
 - From DESIGN.md section 9, not built: the drawn character and clicking a size in a bubble to correct it.
-- What counts as a big project for handing over to a person is still the carpenter's rule at submit, not the agent's.

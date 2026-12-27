@@ -1,5 +1,4 @@
 -- Conversations with the voice agent: text only, never a recording. The rows also count calls, which cost money.
--- shortcut: dev only; add the same table for prod in a second migration before the agent goes to production.
 create table if not exists dev.conversations (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references dev.projects (id) on delete cascade,

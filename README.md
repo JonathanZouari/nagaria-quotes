@@ -76,7 +76,7 @@ cd frontend && BASE_URL=http://localhost:5180 OWNER_PASSWORD=... npm run e2e   #
 The browser talks to OpenAI directly; `backend/app/voice.py` opens the call, holds the key, and ends the call after 8 minutes.
 Limits: 5 calls a day for a customer and 30 for the whole site (`projects.py`). Set a spending limit in the OpenAI account as well.
 The automatic tests never call OpenAI. After changing the model or the instructions, have a real conversation in Hebrew.
-The `conversations` table exists only in `dev`. Production needs the same migration for `prod` before this code reaches `main`.
+Push the two `voice_conversations` migrations to the cloud database before deploying this code.
 
 ## Good to know
 

@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 from test_api import start, submitted
@@ -43,6 +45,7 @@ def test_a_call_is_opened_saved_and_ended(owner, openai):
     assert call["sdp"] == "v=0 answer" and "test-key" not in r.text + owner.get(url).text
     sent = openai.calls[0][1]["files"]
     assert sent["sdp"][1] == "v=0 offer" and voice.MODEL in sent["session"][1] and "דנה" not in sent["session"][1]
+    assert '"width_cm": 240.0' in json.loads(sent["session"][1])["instructions"]
 
     talk = {"lines": [{"who": "customer", "text": "שניים ארבעים"}], "summary": "ארון ברוחב 240"}
     assert owner.put(f"{url}/voice/{call['id']}", json=talk).status_code == 200
@@ -79,5 +82,5 @@ def test_calls_are_limited(owner, openai, monkeypatch):
 def test_every_tool_field_is_a_real_design_field():
     from app.design import Design, Section
     tools = {t["name"]: t["parameters"]["properties"].keys() for t in voice.TOOLS}
-    assert tools["update_wardrobe"] <= Design().data().keys()
+    assert {k.removesuffix("_cm") for k in tools["update_wardrobe"]} <= Design().data().keys()
     assert tools["set_section"] - {"number"} <= Section(rod=True, shelves=1, drawers=1).model_dump().keys()

@@ -41,9 +41,9 @@ test('the voice agent changes the wardrobe, and the carpenter reads the conversa
   await say({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'u1', transcript: 'קיר של שלוש מטר <b>' });
   await expect(page.locator('#voice-log p')).toContainText(['קיר של שלוש מטר <b>', 'שלוש מאות, נכון?']);
 
-  expect(await tool('update_wardrobe', { width: 300, doors: 'sliding' })).toMatch(/^בוצע[^]*רוחב 300[^]*טווח מחיר: [\d,]+/);
+  expect(await tool('update_wardrobe', { width_cm: 300, doors: 'sliding' })).toMatch(/^בוצע[^]*רוחב 300[^]*טווח מחיר: [\d,]+/);
   await expect(page.locator('#width')).toHaveValue('300');
-  expect(await tool('update_wardrobe', { width: 9999 })).toContain('לא בוצע: רוחב הארון צריך להיות בין 60 ל־600');
+  expect(await tool('update_wardrobe', { width_cm: 9999 })).toContain('לא בוצע: רוחב הארון צריך להיות בין 60 ל־600');
   await tool('set_section', { number: 2, drawers: 1 }); await expect(page.locator('#drawers1')).toHaveValue('1');
   expect(await tool('set_section', { number: 9, drawers: 1 })).toContain('אין תא כזה');
   await tool('undo', {}); await expect(page.locator('#drawers1')).toHaveValue('0');

@@ -9,7 +9,7 @@ interface Item { id: string; type: string; name: string; call_id: string; argume
 interface ServerEvent { type: string; item_id?: string; delta?: string; transcript?: string; response?: { status: string; metadata?: { topic?: string } | null; output: Item[] } }
 
 const MIC = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-const SUMMARY = 'סכם לנגר את השיחה בעברית, בשניים עד ארבעה משפטים: מה הלקוח רוצה, מה חשוב לו ומה נשאר פתוח. רק דברים שנאמרו בשיחה. בלי פתיחה.';
+const SUMMARY = 'קיבלת תמלול של שיחה שהסתיימה. כתוב לנגר סיכום בגוף שלישי, בעברית, בשניים או שלושה משפטים: מה הלקוח ביקש, מה חשוב לו ומה עוד לא נקבע. רק דברים שנאמרו בתמלול. לא לענות ללקוח ולא לשאול שאלות.';
 
 let hangUp: () => void = () => {};
 /** Leaving the planner ends the call, so the microphone is never left open on another page. */
@@ -53,8 +53,9 @@ async function talk(box: HTMLElement, url: string, run: Run) {
     if (message) toast(message);
     if (said().length && dc.readyState === 'open') {
       const summary = new Promise<string>((done) => { summarized = done; setTimeout(done, 8000, ''); });
-      send({ type: 'response.cancel' });
-      send({ type: 'response.create', response: { conversation: 'none', metadata: { topic: 'summary' }, output_modalities: ['text'], tool_choice: 'none', instructions: SUMMARY } });
+      if (answering) send({ type: 'response.cancel' });
+      send({ type: 'response.create', response: { conversation: 'none', metadata: { topic: 'summary' }, output_modalities: ['text'], tool_choice: 'none', instructions: SUMMARY,
+        input: [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: said().map((x) => `${x.who === 'agent' ? 'סוכן' : 'לקוח'}: ${x.text}`).join('\n') }] }] } });
       await save(await summary);
     } else await save();
     pc.close();

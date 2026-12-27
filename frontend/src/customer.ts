@@ -154,8 +154,11 @@ function dims(project: (x: number, y: number, z: number) => [number, number]) {
 async function agent(name: string, args: Record<string, unknown>, setDoors: (v: number) => void): Promise<string> {
   let refused = '';
   if (name === 'update_wardrobe') {
-    const patch = { ...args };
-    for (const k of Object.keys(NUMS)) if (typeof patch[k] === 'number') { patch[k] = Math.round(patch[k] * 10); mark(k); }
+    const patch: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(args)) {
+      const size = k.replace(/_cm$/, '');
+      if (size !== k && isNum(size)) { patch[size] = Math.round(Number(v) * 10); mark(size); } else patch[k] = v;
+    }
     if (['doors', 'tone', 'material', 'finish'].some((k) => k in patch)) setDoors(1);
     refused = await change(() => ({ type: 'set', patch }));
   } else if (name === 'set_section_count') { setDoors(0); refused = await change(() => ({ type: 'sectionCount', count: Number(args.count) })); }
@@ -166,7 +169,7 @@ async function agent(name: string, args: Record<string, unknown>, setDoors: (v: 
   } else if (name === 'undo') refused = await undoLast();
   else if (name === 'request_call') { P = { ...P, callAsked: (await api<CustomerProject>('POST', url + '/call', { text: String(args.reason).slice(0, 1000) })).callAsked }; callButton(); return 'הבקשה נשמרה. הנגר יחזור ללקוח בטלפון.'; }
   else throw new Error('אין כלי כזה.');
-  return [refused ? `לא בוצע: ${refused}` : 'בוצע.', describe(P), ...facts(P).map(([k, t]) => `${k}: ${t}.`), `טווח מחיר: ${rangeText(P)}.`,
+  return [refused ? `לא בוצע: ${refused}` : 'בוצע.', describe(P), `התא הימני הוא 1 והשמאלי הוא ${P.design.sections.length}.`, ...facts(P).map(([k, t]) => `${k}: ${t}.`), `טווח מחיר: ${rangeText(P)}.`,
     ...P.issues.map((x) => `${x.level === 'block' ? 'אי אפשר לבנות כך' : 'אזהרה'}: ${x.message}${x.fixes.length ? ` אפשרויות: ${x.fixes.map((f) => f.label).join(' או ')}.` : ''}`),
     P.missing.length ? `פרטים חסרים: ${P.missing.join(', ')}.` : 'כל הפרטים מלאים.'].join('\n');
 }
