@@ -1,5 +1,6 @@
 import { api, type Action, type CustomerProject, type Design } from './api';
 import { isStill } from './access';
+import { noa } from './chat';
 import { PRIVACY } from './home';
 import { $, announce, arrive, cm, describe, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, toast, val, view, type Handlers } from './ui';
 import { TONES } from './view3d.js';
@@ -29,7 +30,20 @@ function callButton() {
 function screen(): Handlers {
   callButton();
   if (!P.consent) return show(consent);
+  if (P.status === 'draft' && P.noa && !noaSeen()) return show(askNoa);
   return show({ draft: plan, changes: plan, waiting, rejected: waiting, sent: quote, approved: quote }[P.status]);
+}
+/* Noa opens once by herself. After that she is one button away on the planning screen. */
+const noaSeen = () => { try { return sessionStorage.getItem('noa:' + url) !== null; } catch { return true; } };
+function askNoa(): Handlers {
+  return noa({
+    project: P, url,
+    async apply(patch) {
+      await change(() => ({ type: 'set', patch }));
+      return Object.entries(patch).every(([k, v]) => JSON.stringify(P.design[k as keyof Design]) === JSON.stringify(v));
+    },
+    done() { try { sessionStorage.setItem('noa:' + url, '1'); } catch { /* she will open again, and can be skipped */ } show(plan); },
+  });
 }
 async function send(path: string, body: object, done = '') {
   const current = samePage();
@@ -174,7 +188,7 @@ async function agent(name: string, args: Record<string, unknown>, setDoors: (v: 
     P.missing.length ? `פרטים חסרים: ${P.missing.join(', ')}.` : 'כל הפרטים מלאים.'].join('\n');
 }
 function plan(): Handlers {
-  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
+  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="undo" class="undo">ביטול פעולה</button>${P.noa ? '<button type="button" id="noa-open">לדבר עם נועה</button>' : ''}</div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
   const setDoors = (v: number) => { doors = v; view?.doors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
   mount($('#stage'), { doors, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P);
   typing = ''; setDoors(doors); panel();
@@ -193,6 +207,7 @@ function plan(): Handlers {
       else if (D.set) { const [k, v] = D.set.split(':'); if (k === 'doors') setDoors(1); void change(() => ({ type: 'set', patch: { [k]: v } })); }
       else if (D.tone) { setDoors(1); void change(() => ({ type: 'set', patch: { tone: D.tone! } })); }
       else if (D.fix) { const [i, j] = D.fix.split(':').map(Number), { action } = P.issues[i].fixes[j]; void change(() => action); }
+      else if (b.id === 'noa-open') void line.then(() => show(askNoa));
       else if (D.turn) view?.turn(+D.turn);
       else if (b.id === 'doors') setDoors(doors ? 0 : 1);
       else if (b.id === 'undo' && past.length) void undoLast();

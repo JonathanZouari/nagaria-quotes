@@ -21,7 +21,7 @@ Work on `dev`, check it on the development site, then merge into `main`.
 
 | Service | Variables |
 |---|---|
-| backend | `DATABASE_URL`, `OWNER_PASSWORD` (login to `/admin`), `SESSION_SECRET`, `PORT`, `OPENAI_API_KEY` (voice agent; without it the button is hidden) |
+| backend | `DATABASE_URL`, `OWNER_PASSWORD` (login to `/admin`), `SESSION_SECRET`, `PORT`, `OPENAI_API_KEY` (Noa and the voice agent; without it both are hidden) |
 | frontend | `BACKEND_URL` (private address of the backend), `PORT` |
 
 ## Run locally
@@ -36,6 +36,8 @@ uv venv && uv pip install -r requirements-dev.txt
 cd frontend
 npm install && BACKEND_URL=http://localhost:8010 npm run dev -- --port 5180   # http://localhost:5180
 ```
+
+`NOA_FAKE=1` in `backend/.env` gives Noa canned answers without a key. The browser tests need it or a real key. It is ignored on Railway.
 
 ## Changing the database
 

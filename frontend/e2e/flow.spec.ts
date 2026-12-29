@@ -13,7 +13,7 @@ test('from planning to an approved quote', async ({ page, browser }) => {
   const errors = watch(page), name = 'בדיקה ' + Date.now();
   await page.goto('/#start');
   await page.fill('#name', name); await page.fill('#phone', '050-1234567'); await page.check('#ok');
-  await page.click('#begin .go');
+  await page.click('#begin .go'); await page.click('#noa-skip');
   await expect(page.locator('#width')).toHaveValue('240');
   const link = page.url(), price = page.locator('#pricebar strong');
   const first = await price.textContent();

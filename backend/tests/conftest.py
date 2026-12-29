@@ -21,7 +21,7 @@ def server():
 
 @pytest.fixture
 def api(server):
-    db.query("truncate projects, settings, conversations")
+    db.query("truncate projects, settings, conversations cascade")
     auth._hits.clear()
     server.cookies.clear()
     return server

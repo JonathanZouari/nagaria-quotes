@@ -1,3 +1,5 @@
+import base64
+import binascii
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -10,7 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from . import auth, db, projects, voice
+from . import agent, auth, db, projects, voice
 from .design import RULE_DEFS, Action, Design, apply_action, find_issues, geometry, missing_fields, parse_design
 from .errors import UserError
 from .pricing import PRICE_DEFS, line_total, price_range, sanity_gap, totals
@@ -68,7 +70,7 @@ def customer_view(p: dict[str, Any]) -> dict[str, Any]:
     """Never cost, profit or price lines."""
     quoted = p["status"] in ("sent", "approved")
     return {"name": p["name"], "status": p["status"], "consent": p["consent_at"] is not None, "callAsked": bool(p["call_reason"]),
-            "voice": voice.enabled(),
+            "voice": voice.enabled(), "hasPhoto": projects.has_photo(p["id"]), "noa": agent.available(),
             "total": p["total"] if quoted else None, "note": p["owner_note"] if quoted else "",
             **drawing(Design.model_validate(p["design"]))}
 
@@ -79,7 +81,7 @@ def owner_view(p: dict[str, Any]) -> dict[str, Any]:
     lines = p["lines"] and [{**x, "total": line_total(x)} for x in p["lines"]]
     keep = ("id", "token", "name", "phone", "status", "margin_pct", "vat_pct", "total", "owner_note", "customer_note",
             "measure_request", "call_reason", "waiting_since", "created_at", "updated_at")
-    return {**{k: p[k] for k in keep}, **drawing(design), "lines": lines,
+    return {**{k: p[k] for k in keep}, "hasPhoto": projects.has_photo(p["id"]), **drawing(design), "lines": lines,
             "conversations": projects.conversations(p["id"]),
             "sums": lines and totals(lines, p["margin_pct"], p["vat_pct"]),
             "gap": None if p["total"] is None else sanity_gap(design, rules, prices, p["total"])}
@@ -115,6 +117,40 @@ class Login(BaseModel):
     password: Annotated[str, Field(max_length=200)]
 
 
+class Photo(BaseModel):
+    data: Annotated[str, Field(max_length=2_800_000)]
+
+
+def jpeg(data: bytes | None) -> Response:
+    if data is None:
+        raise HTTPException(404, "אין תמונה.")
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+class Storage(BaseModel):
+    storage: Text = ""
+
+
+class Message(BaseModel):
+    text: Annotated[str, Field(min_length=1, max_length=1000)]
+    patch: dict[str, Any] | None = None
+
+
+def noa_project(token: str) -> dict[str, Any]:
+    """Every call to the model costs money: only for an editable request, and only so many."""
+    p = projects.editable(token)
+    if not agent.available():
+        raise UserError("נועה לא זמינה כרגע.")
+    if not (auth.allow(f"noa:{token}", 20, 3600) and auth.allow("noa:all", 300, 86400)):
+        raise HTTPException(429, "נועה קיבלה הרבה בקשות. נסו שוב מאוחר יותר.")
+    return p
+
+
+def suggestion(design: Design, reason: str) -> dict[str, Any]:
+    data = design.data()
+    return {"reason": reason, "patch": {k: data[k] for k in agent.FIELDS}, **drawing(design)}
+
+
 class SettingsInput(BaseModel):
     prices: dict[str, Any]
     rules: dict[str, Any]
@@ -140,6 +176,48 @@ customer = APIRouter(prefix="/api/p/{token}", dependencies=[limit("customer", 60
 @customer.get("")
 def read(token: str) -> dict[str, Any]:
     return customer_view(projects.by_token(token))
+
+
+@customer.post("/photo")
+def upload_photo(token: str, body: Photo) -> dict[str, Any]:
+    projects.editable(token)
+    if not auth.allow(f"photo:{token}", 5, 3600):
+        raise HTTPException(429, "יותר מדי תמונות. נסו שוב מאוחר יותר.")
+    try:
+        data = base64.b64decode(body.data, validate=True)
+    except binascii.Error:
+        data = b""
+    if not data.startswith(b"\xff\xd8\xff") or len(data) > 2_000_000:
+        raise UserError("אפשר להעלות רק תמונת JPEG עד 2MB.")
+    projects.save_photo(token, data)
+    return customer_view(projects.by_token(token))
+
+
+@customer.get("/photo")
+def read_photo(token: str) -> Response:
+    return jpeg(projects.photo(projects.by_token(token)["id"]))
+
+
+@customer.post("/noa/propose", dependencies=[limit("noa", 40, 3600)])
+def noa_propose(token: str, body: Storage) -> dict[str, Any]:
+    p = projects.editable(token)
+    photo = projects.photo(p["id"])
+    if photo is None:
+        raise UserError("צריך להעלות תמונה של הקיר.")
+    noa_project(token)
+    message, found = agent.propose(Design.model_validate(p["design"]), photo, body.storage)
+    return {"message": message, "proposals": [suggestion(*x) for x in found]}
+
+
+@customer.post("/noa/chat", dependencies=[limit("noa", 40, 3600)])
+def noa_chat(token: str, body: Message) -> dict[str, Any]:
+    p = noa_project(token)
+    base = Design.model_validate(p["design"])
+    if body.patch:
+        # The suggestion on the screen, which is not saved yet. Only the fields Noa may change.
+        base = apply_action(base, Action(type="set", patch={k: v for k, v in body.patch.items() if k in agent.FIELDS}))
+    reply, design = agent.change(base, projects.photo(p["id"]), body.text)
+    return {"reply": reply, "proposal": design and suggestion(design, reply)}
 
 
 @customer.post("/consent")
@@ -236,6 +314,11 @@ def invite(body: NewProject) -> dict[str, Any]:
 @admin.get("/projects/{id}")
 def open_project(id: UUID) -> dict[str, Any]:
     return owner_view(projects.by_id(id))
+
+
+@admin.get("/projects/{id}/photo")
+def open_photo(id: UUID) -> Response:
+    return jpeg(projects.photo(id))
 
 
 @admin.put("/projects/{id}/quote")

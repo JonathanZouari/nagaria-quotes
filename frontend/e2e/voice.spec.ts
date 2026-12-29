@@ -26,7 +26,7 @@ test('the voice agent changes the wardrobe, and the carpenter reads the conversa
   await page.route('**/voice/*', (route) => { saved.push(route.request().postDataJSON()); return route.fulfill({ json: { ok: true } }); });
 
   await page.goto('/#start');
-  await page.fill('#name', name); await page.fill('#phone', '050-1234567'); await page.check('#ok'); await page.click('#begin .go');
+  await page.fill('#name', name); await page.fill('#phone', '050-1234567'); await page.check('#ok'); await page.click('#begin .go'); await page.click('#noa-skip');
   await page.click('#talk');
   await expect(page.locator('#voice-status')).toHaveText('אפשר לדבר איתי');
   const say = (e: object) => page.evaluate((x) => (window as any).say(x), e);
@@ -71,6 +71,6 @@ test('the voice agent changes the wardrobe, and the carpenter reads the conversa
 test('without a key there is no agent', async ({ page }) => {
   await page.route(/\/api\/p\/[^/]+$/, async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, json: { ...(await r.json()), voice: false } }); });
   await page.goto('/#start');
-  await page.fill('#name', 'בלי קול'); await page.fill('#phone', '050-1234567'); await page.check('#ok'); await page.click('#begin .go');
+  await page.fill('#name', 'בלי קול'); await page.fill('#phone', '050-1234567'); await page.check('#ok'); await page.click('#begin .go'); await page.click('#noa-skip');
   await expect(page.locator('#width')).toBeVisible(); await expect(page.locator('#voice')).toHaveCount(0);
 });

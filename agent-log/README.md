@@ -18,7 +18,9 @@ Date · branch · PR
 
 ## Entries
 
+- [2026-12-29 Noa on top of the voice agent](2026-12-29-noa-on-voice.md)
 - [2026-12-27 Voice agent](2026-12-27-voice-agent.md)
+- [2026-12-24 Noa, a wardrobe from a photo](2026-12-24-noa.md)
 - [2026-12-24 Database through the Supabase CLI](2026-12-24-supabase-cli.md)
 - [2026-12-24 Accessibility](2026-12-24-accessibility.md)
 - [2026-12-24 Synthetic data](2026-12-24-synthetic-data.md)

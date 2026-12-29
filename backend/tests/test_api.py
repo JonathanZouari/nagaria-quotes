@@ -87,6 +87,7 @@ def test_odd_input_is_refused_without_a_crash(owner):
     url, admin = submitted(owner)
     huge = [{"label": "x", "qty": 100_000, "unitPrice": 1_000_000}]
     assert owner.put(admin + "/quote", json=quote(owner.get(admin).json(), lines=huge)).status_code == 422
+    owner.cookies.clear()  # otherwise the real session travels with the fake one
     owner.cookies.set("owner", "9" * 5000 + ".x")
     assert owner.get("/api/admin/projects").status_code == 401
 

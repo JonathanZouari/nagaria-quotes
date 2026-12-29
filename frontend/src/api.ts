@@ -5,7 +5,7 @@ export interface Design {
   targetDate: string; budget: number | null; budgetUnknown: boolean; notes: string;
 }
 export type Action =
-  | { type: 'set'; patch: Partial<Omit<Design, 'sections'>> }
+  | { type: 'set'; patch: Partial<Design> }
   | { type: 'sectionCount'; count: number }
   | { type: 'section'; index: number; patch: Partial<Section> };
 export interface Geometry {
@@ -16,12 +16,13 @@ export interface Geometry {
 export interface Issue { code: string; level: 'block' | 'warn'; message: string; fixes: { label: string; action: Action }[] }
 export interface Drawing { design: Design; geometry: Geometry; issues: Issue[]; range: { low: number; high: number } | null; missing: string[] }
 export type Status = 'draft' | 'waiting' | 'sent' | 'changes' | 'approved' | 'rejected';
-export interface CustomerProject extends Drawing { name: string; status: Status; consent: boolean; callAsked: boolean; voice: boolean; total: number | null; note: string }
+export interface CustomerProject extends Drawing { name: string; status: Status; consent: boolean; callAsked: boolean; voice: boolean; total: number | null; note: string; hasPhoto: boolean; noa: boolean }
+export interface Proposal extends Drawing { reason: string; patch: Partial<Design> }
 export interface Line { label: string; qty: number; unitPrice: number | null; total: number }
 export interface OwnerProject extends Drawing {
   id: string; token: string; name: string; phone: string; status: Status; margin_pct: number | null; vat_pct: number | null; total: number | null;
   owner_note: string; customer_note: string; measure_request: string; call_reason: string; waiting_since: string | null; updated_at: string;
-  lines: Line[] | null; sums: { cost: number; profit: number; vat: number; total: number } | null; gap: number | null;
+  hasPhoto: boolean; lines: Line[] | null; sums: { cost: number; profit: number; vat: number; total: number } | null; gap: number | null;
   conversations: { started_at: string; lines: { who: 'customer' | 'agent'; text: string }[]; summary: string }[];
 }
 export interface QueueRow { id: string; name: string; status: Status; call_reason: string; waiting_since: string | null; created_at: string; width: number }
