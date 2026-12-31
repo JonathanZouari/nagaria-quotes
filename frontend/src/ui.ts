@@ -64,9 +64,10 @@ export function setClothes(on: boolean, d: Drawn) {
   try { localStorage.setItem(WORN, on ? '1' : '0'); } catch { /* storage blocked: the choice lasts this visit */ }
   draw(d);
 }
-export function draw(d: Drawn) {
+/** With `ghost` new parts are first shown as shadows. */
+export function draw(d: Drawn, ghost = false) {
   if (!view) { const p = document.getElementById('no3d'); if (p) p.textContent = `הדפדפן הזה לא מציג תלת־ממד. ${describe(d)}`; return; }
-  view.update(d.geometry, d.design.tone, worn, describe(d) + (worn ? ' בארון מוצגים בגדים לדוגמה בגודל אמיתי, כדי להמחיש את הגודל.' : '') + (keys ? ' החצים במקלדת מסובבים את הארון.' : ''));
+  view.update(d.geometry, d.design.tone, worn, describe(d) + (worn ? ' בארון מוצגים בגדים לדוגמה בגודל אמיתי, כדי להמחיש את הגודל.' : '') + (keys ? ' החצים במקלדת מסובבים את הארון.' : ''), ghost);
 }
 export function mount(host: HTMLElement, mode: object, d: Drawn, withClothes = false) {
   worn = withClothes; keys = !(mode as { hero?: boolean }).hero;

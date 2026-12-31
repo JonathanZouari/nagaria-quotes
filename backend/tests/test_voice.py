@@ -2,6 +2,7 @@ import httpx
 import pytest
 
 from app import db, voice
+from app.design import Design
 from test_api import DETAILS, act, start
 
 SDP = "v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\n"
@@ -176,6 +177,12 @@ def test_no_changes_after_sending(api, openai):
     api.post(url + "/submit", json={"text": ""})
     assert tool(api, url, "update_wardrobe", width_cm=200).status_code == 409
     assert api.post(url + "/voice", json={"sdp": SDP}).status_code == 409
+
+
+def test_she_names_the_parts_that_the_picture_follows():
+    prompt = voice.session(Design())["instructions"]
+    assert "אני נועה, הסוכנת האוטומטית" in prompt
+    assert all(part in prompt for part in ("מגירות", "מדפים", "מוט תלייה", "תא"))  # the words frontend/src/mentions.ts looks for
 
 
 def test_tool_list_is_plain_json():

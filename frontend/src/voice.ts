@@ -1,4 +1,5 @@
 import { api, type CustomerProject } from './api';
+import { cues, pace, type Cue, type Part } from './mentions';
 import { $, announce, cm, esc } from './ui';
 
 /* The conversation with the voice agent. Sound goes straight between the browser and OpenAI; every change goes through our server. */
@@ -7,12 +8,15 @@ export interface Desk {
   project: () => CustomerProject;
   /** Runs one of the agent's tools and returns what to tell it. */
   tool: (name: string, args: object) => Promise<object>;
+  /** Lights what she talks about, on a screen that shows the inside of the wardrobe. `topic` is the same for one sentence. */
+  point?: (cue: Cue | null, topic: string) => void;
 }
 type State = 'idle' | 'joining' | 'listening' | 'thinking' | 'speaking';
-interface Said { id: string; who: 'me' | 'agent'; text: string }
+/** `near`: the cell the conversation was about when this was said. */
+interface Said { id: string; who: 'me' | 'agent'; text: string; near: number | null }
 interface Call { pc: RTCPeerConnection; dc: RTCDataChannel; mic: MediaStream | null; audio: HTMLAudioElement; id: string; ends: number; clock: number; warned: boolean; active: boolean; owed: boolean; ready: boolean; hearing: boolean }
 interface Item { id: string; type: string; role?: string; status?: string; name?: string; arguments?: string; call_id?: string }
-interface Message { type: string; item_id?: string; delta?: string; transcript?: string; item?: Item; response?: { status?: string; output?: Item[] }; error?: { code?: string } }
+interface Message { type: string; item_id?: string; delta?: string; transcript?: string; item?: Item; response_id?: string; response?: { id?: string; status?: string; output?: Item[] }; error?: { code?: string } }
 
 const KNOWN = 'nagaria-voice', MINUTE = 60_000;
 const NOTICE = 'תדברו עם סוכנת אוטומטית, לא עם אדם. הקול והמילים עוברים לחברת OpenAI כדי להבין ולענות, והיא עשויה לשמור אותם עד 30 יום כדי לאתר שימוש לרעה. אצל הנגרייה נשמר תמלול של השיחה, לא הקלטה.';
@@ -21,23 +25,58 @@ const WORDS: Record<State, string> = { idle: 'אפשר לתכנן יחד בשי�
 
 let desk: Desk | null = null, call: Call | null = null, state: State = 'idle', said: Said[] = [], muted = false, notice = false, all = false, trouble = '', tries = 0, missed: string[] = [];
 const dock = Object.assign(document.createElement('section'), { id: 'talk' });
-dock.setAttribute('aria-label', 'שיחה עם הסוכנת האוטומטית');
-dock.innerHTML = `<figure>${FACE}<figcaption>סוכנת אוטומטית</figcaption></figure><div class="body"><p id="talk-state" role="status" tabindex="-1"></p><p id="talk-notice" class="small" tabindex="-1"></p><div id="talk-log" role="log" aria-live="off" tabindex="0" aria-label="מה שנאמר בשיחה"></div>
+dock.setAttribute('aria-label', 'שיחה עם נועה, הסוכנת האוטומטית');
+dock.innerHTML = `<figure>${FACE}<figcaption><b>נועה</b><br>סוכנת אוטומטית</figcaption></figure><div class="body"><p id="talk-state" role="status" tabindex="-1"></p><p id="talk-notice" class="small" tabindex="-1"></p><div id="talk-log" role="log" aria-live="off" tabindex="0" aria-label="מה שנאמר בשיחה"></div>
 <div class="row" id="talk-type"><input id="talk-text" maxlength="500" autocomplete="off" aria-label="כתיבה לסוכנת" placeholder="אפשר גם לכתוב כאן"><button type="button" id="talk-send">שליחה</button></div>
 <div class="row"><button type="button" class="go" id="talk-go"></button><button type="button" id="talk-no">מעדיפים בלי קול</button><button type="button" id="talk-hush">עצירה</button><button type="button" id="talk-mute"></button><button type="button" id="talk-all"></button><button type="button" id="talk-end">סיום השיחה</button><span id="talk-time" class="small nb"></span></div></div>`;
 const part = <T extends HTMLElement = HTMLElement>(id: string) => dock.querySelector<T>('#talk-' + id)!;
 
 const SIZES = [['width', 'רוחב'], ['height', 'גובה'], ['depth', 'עומק']] as const;
-/** Numbers that match the wardrobe's size are marked, and lead to their field. When two sizes are equal, the word before the number decides. */
-function text(t: string): string {
+/** Numbers that match the wardrobe's size are marked, and lead to their field. When two sizes are equal, the word before the number decides.
+    Names of parts are marked too, and show the part in the picture. */
+function text({ text: t, near: cell }: Said): string {
   const d = desk!.project().design; let before = '';
-  return t.split(/(\d+(?:\.\d+)?)/).map((x) => {
+  const plain = (s: string) => s.split(/(\d+(?:\.\d+)?)/).map((x) => {
     const fits = SIZES.filter(([k]) => cm(d[k]) === x && document.getElementById(k)), named = [...SIZES].sort((a, b) => before.lastIndexOf(b[1]) - before.lastIndexOf(a[1]))[0];
     const at = before.includes(named[1]) ? fits.find((f) => f === named) : fits.length === 1 ? fits[0] : undefined;
     before += x;
     return at ? `<button type="button" class="size" data-size-of="${at[0]}" aria-label="${at[1]} ${x}, תיקון המידה">${x}</button>` : esc(x);
   }).join('');
+  let html = '', done = 0;
+  for (const { from, to, part: p } of desk!.point ? cues(t, d, cell).flatMap((c) => c.words) : []) {
+    const name = t.slice(from, to);
+    html += `${plain(t.slice(done, from))}<button type="button" class="size part" data-part="${p.kind}:${p.cell ?? ''}" aria-label="${name}, הצגה בארון">${name}</button>`;
+    before += name; done = to;
+  }
+  return html + plain(t.slice(done));
 }
+
+/* ---------- the picture follows her words ---------- */
+const rate = pace(), lines = new Map<string | undefined, string[]>();
+let near: number | null = null, playing: { ids: string[]; from: number; clock: number; shown: string } | null = null, clicks = 0;
+/** Which items one answer is made of, in the order they are heard. */
+function lineOf(answer: string | undefined) { let ids = lines.get(answer); if (!ids) lines.set(answer, ids = []); return ids; }
+function point(cue: Cue, topic: string) { if (cue.parts.length === 1 && cue.parts[0].cell !== null) near = cue.parts[0].cell; desk?.point?.(cue, topic); }
+/** Shows the last thing she has already said. The text arrives before the sound, so the place in it is worked out from her pace. */
+function follow(whole = false) {
+  if (!playing || !desk?.point) return;
+  const letters = whole ? Infinity : rate.letters(Date.now() - playing.from);
+  let start = 0, last: { cue: Cue; topic: string } | null = null;
+  for (const id of playing.ids) {
+    const s = said.find((x) => x.id === id); if (!s) continue;
+    for (const cue of cues(s.text, desk.project().design, s.near)) if (start + cue.at <= letters) last = { cue, topic: `${id}:${cue.at}` };
+    start += s.text.length;
+  }
+  if (!last) return;
+  const key = last.topic + JSON.stringify([last.cue.parts, last.cue.sizes]); if (key === playing.shown) return;
+  playing.shown = key; point(last.cue, last.topic);
+}
+function heard(ended: boolean) {
+  if (!playing) return;
+  if (ended) { follow(true); rate.learn(playing.ids.reduce((n, id) => n + (said.find((s) => s.id === id)?.text.length ?? 0), 0), Date.now() - playing.from); }
+  clearInterval(playing.clock); playing = null;
+}
+function starts(answer: string | undefined) { heard(false); playing = { ids: lineOf(answer), from: Date.now(), clock: window.setInterval(follow, 80), shown: '' }; follow(); }
 function paint() {
   const on = state !== 'idle', live = on && state !== 'joining', spoken = said.filter((s) => s.text.trim());
   const show = (id: string, yes: boolean) => { const e = part(id), had = !yes && e === document.activeElement; e.hidden = !yes; if (had) part(live ? 'text' : on || id === 'end' ? 'state' : 'go').focus(); };
@@ -58,7 +97,7 @@ function paint() {
     let e = [...log.children].find((x) => (x as HTMLElement).dataset.id === s.id) as HTMLElement | undefined;
     if (!e) { e = document.createElement('p'); e.dataset.id = s.id; e.className = s.who; }
     if (log.children[i] !== e) log.insertBefore(e, log.children[i] ?? null);
-    const html = `<span class="sr">${s.who === 'me' ? 'אתם: ' : 'הסוכנת: '}</span>${s.who === 'agent' ? text(s.text) : esc(s.text)}`;
+    const html = `<span class="sr">${s.who === 'me' ? 'אתם: ' : 'הסוכנת: '}</span>${s.who === 'agent' ? text(s) : esc(s.text)}`;
     if (drawn.get(e) !== html) { drawn.set(e, html); e.innerHTML = html; }
   });
   if (end) log.scrollTop = log.scrollHeight;
@@ -73,7 +112,7 @@ function item(role: 'user' | 'system', words: string, id?: string) { send({ type
 function hush() { if (call?.active) send({ type: 'response.cancel' }); send({ type: 'output_audio_buffer.clear' }); if (call) become('listening'); }
 
 function hear(id: string, who: Said['who'], change: (old: string) => string) {
-  said = said.some((s) => s.id === id) ? said.map((s) => (s.id === id ? { ...s, text: change(s.text) } : s)) : [...said, { id, who, text: change('') }];
+  said = said.some((s) => s.id === id) ? said.map((s) => (s.id === id ? { ...s, text: change(s.text) } : s)) : [...said, { id, who, text: change(''), near }];
   paint();
 }
 async function work(mine: Call, items: Item[], answer: boolean) {
@@ -86,6 +125,7 @@ async function work(mine: Call, items: Item[], answer: boolean) {
   }
   if (answer) reply(); else become('listening');
 }
+function speaks({ response_id: answer, item_id: id = '' }: Message) { const ids = lineOf(answer); if (!ids.includes(id)) ids.push(id); }
 function receive(mine: Call, m: Message) {
   if (mine !== call) return;
   const id = m.item_id ?? '';
@@ -93,12 +133,12 @@ function receive(mine: Call, m: Message) {
     // The customer's words are written down after the answer begins, so their place is kept as soon as they are heard.
     case 'conversation.item.added': if (m.item?.type === 'message' && (m.item.role === 'user' || m.item.role === 'assistant')) hear(m.item.id, m.item.role === 'user' ? 'me' : 'agent', (t) => t); break;
     case 'conversation.item.input_audio_transcription.completed': hear(id, 'me', () => m.transcript ?? ''); break;
-    case 'response.output_audio_transcript.delta': hear(id, 'agent', (t) => t + (m.delta ?? '')); break;
-    case 'response.output_audio_transcript.done': hear(id, 'agent', () => m.transcript ?? ''); if (muted) announce(m.transcript ?? ''); break; // aloud, a screen reader would talk over her
+    case 'response.output_audio_transcript.delta': speaks(m); hear(id, 'agent', (t) => t + (m.delta ?? '')); break;
+    case 'response.output_audio_transcript.done': speaks(m); hear(id, 'agent', () => m.transcript ?? ''); if (muted) announce(m.transcript ?? ''); break; // aloud, a screen reader would talk over her
     case 'input_audio_buffer.speech_started': trouble = ''; mine.hearing = true; become('listening'); break;
-    case 'response.created': mine.active = true; mine.hearing = false; become('thinking'); break;
-    case 'output_audio_buffer.started': become('speaking'); break;
-    case 'output_audio_buffer.stopped': case 'output_audio_buffer.cleared': become(mine.active ? 'thinking' : 'listening'); break;
+    case 'response.created': lines.delete(m.response?.id); mine.active = true; mine.hearing = false; become('thinking'); break;
+    case 'output_audio_buffer.started': starts(m.response_id); become('speaking'); break;
+    case 'output_audio_buffer.stopped': case 'output_audio_buffer.cleared': heard(m.type.endsWith('stopped')); become(mine.active ? 'thinking' : 'listening'); break;
     case 'response.done': {
       mine.active = false;
       const calls = (m.response?.output ?? []).filter((x) => x.type === 'function_call' && x.status === 'completed');
@@ -121,6 +161,7 @@ function tick(mine: Call) {
 export function stopVoice(why = '') {
   tries++;
   const over = call; call = null; trouble = why;
+  heard(false); lines.clear(); near = null; if (over) desk?.point?.(null, 'over');
   if (over) {
     clearInterval(over.clock); over.dc.close(); over.pc.close(); over.mic?.getTracks().forEach((t) => t.stop()); over.audio.srcObject = null;
     if (over.id && desk) finish(desk.url, over.id, said);
@@ -193,6 +234,7 @@ dock.addEventListener('click', (e) => {
   else if (b.id === 'talk-send') write();
   else if (b.id === 'talk-all') { all = !all; paint(); }
   else if (b.id === 'talk-mute') { muted = !muted; if (call) call.audio.muted = muted; paint(); }
+  else if (b.dataset.part) { const [kind, cell] = b.dataset.part.split(':'); point({ at: 0, parts: [{ kind: kind as Part['kind'], cell: cell === '' ? null : +cell }], sizes: [], words: [] }, `word${++clicks}`); }
   else if (b.dataset.sizeOf) { const f = document.getElementById(b.dataset.sizeOf) as HTMLInputElement | null; f?.focus(); f?.select(); }
 });
 dock.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target as HTMLElement).id === 'talk-text') write(); });
@@ -206,3 +248,8 @@ export function mountVoice(host: string, to: Desk) {
 }
 /** The customer changed something by hand; the agent has to know. */
 export function tellVoice(what: string) { if (call?.ready) item('system', `הלקוח שינה בכפתורים: ${what}`); else if (state === 'joining') missed.push(what); }
+export const isTalking = () => call?.ready === true;
+/** The cell that "the drawers" now means, when nobody says which. */
+export function nearVoice(cell: number) { near = cell; }
+/** The customer touched a part in the picture; now "here" means that part. */
+export function touchVoice(name: string) { if (call?.ready) item('system', `הלקוח לחץ בארון על ${name}. אם הוא אומר "פה" או "זה", הכוונה לחלק הזה. לא עונים על הלחיצה עצמה.`); }

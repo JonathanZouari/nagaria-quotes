@@ -98,7 +98,7 @@ cd frontend && BASE_URL=http://localhost:5180 OWNER_PASSWORD=... npm run e2e   #
 ```
 
 One server accepts 10 new requests an hour and the browser tests make more, so run them in two parts and restart the backend between them:
-`npm run e2e -- voice clothes board`, then `npm run e2e -- access catalog flow light`.
+`npm run e2e -- voice focus clothes board`, then `npm run e2e -- access catalog flow light`.
 GitHub runs everything on each pull request (`.github/workflows/test.yml`).
 
 ## Good to know
