@@ -4,12 +4,12 @@ import { $, cm, dl, esc, facts, go, issueNotes, money, mount, nav, samePage, STA
 
 const linkOf = (p: OwnerProject) => `${location.origin}/p/${p.token}`;
 const waits = (r: QueueRow) => (r.waiting_since ? Date.now() - Date.parse(r.waiting_since) : -1);
-function ago(iso: string) {
+export function ago(iso: string) {
   const h = Math.floor((Date.now() - Date.parse(iso)) / 36e5);
   return h < 1 ? 'עכשיו' : h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : h < 24 ? `${h} שעות` : h < 48 ? 'יום' : `${Math.floor(h / 24)} ימים`;
 }
-function ownerNav(here: string) {
-  nav(`<a href="/admin" ${here === 'queue' ? 'aria-current="page"' : ''}>פניות</a><a href="/admin/settings" ${here === 'settings' ? 'aria-current="page"' : ''}>מחירון וכללי נגרות</a><button type="button" class="end" id="out">יציאה</button>`);
+export function ownerNav(here: string) {
+  nav(`<a href="/admin" ${here === 'queue' ? 'aria-current="page"' : ''}>פניות</a><a href="/admin/board" ${here === 'board' ? 'aria-current="page"' : ''}>לוח</a><a href="/admin/settings" ${here === 'settings' ? 'aria-current="page"' : ''}>מחירון וכללי נגרות</a><button type="button" class="end" id="out">יציאה</button>`);
   $('#out').onclick = async () => { await api('POST', '/logout').catch(() => null); go('/'); };
 }
 

@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from . import auth, db, projects, voice
+from .catalog import catalog
 from .design import RULE_DEFS, Action, Design, apply_action, find_issues, geometry, missing_fields, parse_design
 from .errors import UserError
 from .pricing import PRICE_DEFS, line_total, price_range, sanity_gap, totals
@@ -132,6 +133,11 @@ def health() -> dict[str, bool]:
     return {"ok": True}
 
 
+@app.get("/api/catalog", dependencies=[limit("catalog", 120, 300)])
+def models() -> list[dict[str, Any]]:
+    return catalog()
+
+
 # ---------- customer: whoever holds the link ----------
 @app.post("/api/projects", dependencies=[limit("create", 10, 3600)])
 def start(body: NewCustomer) -> dict[str, str]:
@@ -227,7 +233,8 @@ admin = APIRouter(prefix="/api/admin", dependencies=[Depends(require_owner)])
 
 @admin.get("/projects")
 def queue() -> list[dict[str, Any]]:
-    return [{**{k: p[k] for k in ("id", "name", "status", "call_reason", "waiting_since", "created_at")}, "width": p["design"]["width"]}
+    return [{**{k: p[k] for k in ("id", "name", "status", "call_reason", "waiting_since", "created_at",
+                                   "status_since", "status_since_estimated")}, "width": p["design"]["width"]}
             for p in projects.listing()]
 
 

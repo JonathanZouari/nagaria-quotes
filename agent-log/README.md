@@ -18,7 +18,12 @@ Date · branch · PR
 
 ## Entries
 
+- [2026-12-31 Four pull requests into dev](2026-12-31-integrate-prs.md)
 - [2026-12-31 Voice agent](2026-12-31-voice-agent.md)
+- [2026-12-24 Board of requests by status](2026-12-24-orders-board.md)
+- [2026-12-24 Catalog and comparison](2026-12-24-catalog-compare.md)
+- [2026-12-24 Sample clothes](2026-12-24-sample-clothes.md)
+- [2026-12-24 Night lighting](2026-12-24-night-lighting.md)
 - [2026-12-24 Database through the Supabase CLI](2026-12-24-supabase-cli.md)
 - [2026-12-24 Accessibility](2026-12-24-accessibility.md)
 - [2026-12-24 Synthetic data](2026-12-24-synthetic-data.md)
