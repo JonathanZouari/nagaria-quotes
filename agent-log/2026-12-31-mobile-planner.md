@@ -1,5 +1,5 @@
 # The planner on a phone
-2026-12-31 · `feat/mobile-planner` · PR into `dev`
+2026-12-31 · `feat/mobile-planner` · PR #23 into `dev`
 
 **Asked:** the planner at 375px: the wardrobe above, the options as a bottom sheet, the voice agent as a floating button, touch targets of at least 44px. The user calls the agent Noa. First an interactive questionnaire, then the code.
 
