@@ -19,6 +19,8 @@ Date · branch · PR
 ## Entries
 
 - [2026-12-31 Woman figure and reach](2026-12-31-woman-figure.md)
+- [2026-12-31 Voice commands](2026-12-31-voice-commands.md)
+- [2026-12-31 A sleeping cat](2026-12-31-cat.md)
 - [2026-12-31 Screenshots in the README](2026-12-31-readme-screenshots.md)
 - [2026-12-31 Ready for students](2026-12-31-student-setup.md)
 - [2026-12-31 Four pull requests into dev](2026-12-31-integrate-prs.md)

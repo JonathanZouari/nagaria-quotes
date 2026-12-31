@@ -1,5 +1,6 @@
 /* One WebGL canvas, moved into whichever screen is open. Lengths here are metres. */
 import * as T from 'three';
+import { catModel, catSpots, pickSpot } from './cat.js';
 import { clothesGroup } from './clothes.js';
 import { figure } from './figure.js';
 export const TONES = {
@@ -116,14 +117,15 @@ export function createView() {
   let group = null, info = null, key = '', host = null, mode = {}, dirty = true, az = 0.5, azT = 0.5, zoom = 1, zoomT = 1, s = 0, sT = 0, door = 1, doorT = 1, lit = 0, litT = 0, left = 1, leftT = 1, glow = null, clothing = [];
   let size = 0, up = 0, upT = 0; // the woman beside the wardrobe: her height (0: not shown) and how far her arm is up
   const woman = figure(); scene.add(woman);
+  let cat = null, home = null, woke = 0; // home outlives the wardrobe: the cat stays on its shelf while it fits
   const warm = new T.Color(WARM), hot = warm.clone().lerp(new T.Color('#fff'), 0.55), off = new T.Color('#6f6d66'), oak = new T.Color(TONES.oak.c), onWood = new T.Color();
   const calm = () => document.documentElement.hasAttribute('data-still');
 
   function build(G, tone, clothes) {
-    const k = JSON.stringify([G, tone, clothes]);
+    const k = JSON.stringify([G, tone, clothes, !!mode.swing]);
     if (k === key) return; key = k; dirty = true;
     if (group) { scene.remove(group); group.traverse((o) => { o.geometry?.dispose(); if (o.material && o.material !== dark) o.material.dispose(); }); }
-    group = new T.Group(); info = partsOf(G); info.G = G; glow = null; clothing = [];
+    group = new T.Group(); info = partsOf(G); info.G = G; glow = null; clothing = []; cat = null; woke = 0;
     const w = new T.Color(TONES[tone].c); for (const c of ['r', 'g', 'b']) onWood[c] = warm[c] * 0.95 * Math.min(1.2, 0.25 + 0.75 * w[c] / oak[c]);
     const mat = new T.MeshStandardMaterial({ map: wood(tone), roughness: 0.62 }), line = new T.LineBasicMaterial({ color: TONES[tone].g, transparent: true, opacity: 0.55 });
     const n = {};
@@ -140,12 +142,24 @@ export function createView() {
       group.add(o); return { ...p, o, at };
     });
     info.size = info.items.reduce((a, p) => ({ ...a, [p.group]: (a[p.group] ?? 0) + 1 }), {});
-    const worn = clothes ? clothesGroup(G, info.cells) : null;
+    // The planner alone has swinging doors, and the cat hides with the clothes.
+    const pet = clothes && !!mode.swing;
+    if (pet) home = pickSpot(catSpots(G), home);
+    const worn = clothes ? clothesGroup(G, info.cells, pet ? home : null) : null;
     if (worn) {
       group.add(worn);
       worn.traverse((o) => { if (o.isMesh && !o.material.metalness && !clothing.includes(o.material)) clothing.push(o.material); }); // cloth, not the hangers
       for (const m of clothing) { m.emissive.copy(m.color).multiply(warm); m.emissiveIntensity = 0; }
     }
+    if (pet) {
+      cat = catModel();
+      const c = home && info.cells[home.sec];
+      if (c) cat.position.set(c.x + home.x / 1000, c.y0 + home.y / 1000, c.z + 0.05);
+      else cat.position.set(info.W / 4, info.H / 2, 0);
+      const fur = cat.userData.fur; fur.emissive.copy(fur.color).multiply(warm); fur.emissiveIntensity = 0; if (c) clothing.push(fur);
+      group.add(cat);
+    }
+    el.dataset.cat = cat ? (home ? 'shelf' : 'roof') : ''; el.dataset.catState = 'asleep';
     el.dataset.clothes = String(worn ? worn.userData.shirts : 0);
     scene.add(group); floor.position.y = -info.H / 2 - 0.001;
   }
@@ -201,16 +215,29 @@ export function createView() {
     cam.lookAt(0, mode.hero ? -0.1 - 0.08 * wide : -0.06 * info.H, mode.hero ? 0.55 * ease(clamp(1 - Math.abs(s - 0.52) / 0.42)) : 0);
     side ? cam.setViewOffset(w, h, side * w, 0, w, h) : cam.clearViewOffset(); cam.updateProjectionMatrix();
     R.render(scene, cam); mode.after?.(project);
+    el.dataset.catAt = cat ? project(cat.position.x, cat.position.y + 0.07, cat.position.z).map(Math.round).join() : '';
   }
   const v3 = new T.Vector3();
   const project = (x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * host.clientWidth, (1 - v3.y) / 2 * host.clientHeight]; };
   const near = (a, b) => Math.abs(a - b) < 0.0005;
+  /* Opens an eye, stretches, goes back to sleep. Without motion only the eye. */
+  function pet() {
+    if (!cat || woke) return false;
+    woke = performance.now(); el.dataset.catState = 'awake'; return true;
+  }
+  function stir(now) {
+    const t = (now - woke) / (calm() ? 1200 : 2400), awake = t < 1;
+    cat.userData.pose(awake && !calm() ? Math.sin(Math.PI * clamp((t - 0.2) / 0.6)) : 0, awake && t > 0.05 && t < 0.9);
+    if (!awake) { woke = 0; el.dataset.catState = 'asleep'; }
+    dirty = true;
+  }
   let last = 0;
   (function loop(now = 0) {
     // Doors and light go by the clock, so a slow computer shows fewer steps and not a slower door.
     const pace = (perSecond) => 1 - Math.exp(-perSecond * Math.min(0.25, (now - last) / 1000)), doorPace = pace(mode.swing ? 5 : 9), lightPace = pace(6); last = now;
     requestAnimationFrame(loop); if (!host || !host.isConnected || !info) return;
     if (mode.scroll) sT = mode.scroll();
+    if (woke) stir(performance.now());
     const still = calm(), step = (v, t, k = 0.14) => (v === t ? t : (dirty = true, still || near(v, t) ? t : v + (t - v) * k));
     az = step(az, azT); zoom = step(zoom, zoomT); door = step(door, doorT, doorPace); lit = step(lit, litT, lightPace); left = step(left, leftT, lightPace); s = step(s, sT); up = step(up, upT, doorPace);
     if (dirty) { dirty = false; render(); }
@@ -223,7 +250,8 @@ export function createView() {
     const r = el.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam);
     // Outlines count as hit from a metre away, so only solid parts are asked. Open doors are looked past.
     const isDoor = (o) => info.items.some((p) => p.k === 'door' && (p.o === o || p.o === o.parent));
-    const hit = ray.intersectObject(group, true).find((x) => x.object.isMesh && (door > 0.5 || !isDoor(x.object))); if (hit) mode.pick(Math.max(0, Math.min(info.count - 1, Math.floor((info.W / 2 - hit.point.x) / (info.sw + info.b)))));
+    const hit = ray.intersectObject(group, true).find((x) => x.object.isMesh && (door > 0.5 || !isDoor(x.object)));
+    if (cat && hit?.object.parent && (hit.object.parent === cat || hit.object.parent.parent === cat)) pet(); else if (hit) mode.pick(Math.max(0, Math.min(info.count - 1, Math.floor((info.W / 2 - hit.point.x) / (info.sw + info.b)))));
   });
   el.addEventListener('wheel', (e) => { if (!mode.zoom) return; e.preventDefault(); zoomT = Math.max(0.8, Math.min(2.2, zoomT * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
   el.addEventListener('keydown', (e) => { const q = { ArrowLeft: 0.15, ArrowRight: -0.15 }[e.key]; if (q && !mode.hero) { e.preventDefault(); azT = Math.max(-1.05, Math.min(1.05, azT + q)); }
@@ -234,7 +262,7 @@ export function createView() {
     /** The woman: her height in metres and whether her hand is up, or null to take her away. */
     person(p) { size = p?.h ?? 0; upT = p?.up ? 1 : 0; el.dataset.person = p ? `${p.h} ${p.up ? 'up' : 'down'}` : ''; dirty = true; },
     update(G, tone, clothes, label) { build(G, tone, clothes); el.setAttribute('aria-label', label); dirty = true; },
-    turn(a) { azT = a; }, doors(v) { doorT = v; },
+    turn(a) { azT = a; }, doors(v) { doorT = v; }, pet,
     /** Shelf lighting in one of ROOMS, or null for daylight. */
     light(room) { litT = room ? 1 : 0; leftT = room ? ROOMS[room].left : 1; }, get info() { return info; }, get scroll() { return s; } };
 }
