@@ -86,7 +86,7 @@ def parse_design(value: Any) -> Design:
 
 
 class Action(BaseModel):
-    """The only way to change a design: the buttons use it now, the voice agent will use it too."""
+    """The only way to change a design: the buttons and the voice agent both use it."""
 
     type: Literal["set", "sectionCount", "section"]
     patch: dict[str, Any] = {}
