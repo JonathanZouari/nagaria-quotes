@@ -181,7 +181,7 @@ def test_no_changes_after_sending(api, openai):
 
 def test_she_names_the_parts_that_the_picture_follows():
     prompt = voice.session(Design())["instructions"]
-    assert "אני נועה, הסוכנת האוטומטית" in prompt
+    assert "אני נועם, הסוכן האוטומטי" in prompt
     assert all(part in prompt for part in ("מגירות", "מדפים", "מוט תלייה", "תא"))  # the words frontend/src/mentions.ts looks for
 
 

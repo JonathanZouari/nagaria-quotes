@@ -117,7 +117,7 @@ export function createView() {
   let group = null, info = null, key = '', host = null, mode = {}, dirty = true, az = 0.5, azT = 0.5, zoom = 1, zoomT = 1, s = 0, sT = 0, door = 1, doorT = 1, lit = 0, litT = 0, left = 1, leftT = 1, glow = null, clothing = [];
   const warm = new T.Color(WARM), hot = warm.clone().lerp(new T.Color('#fff'), 0.55), off = new T.Color('#6f6d66'), oak = new T.Color(TONES.oak.c), onWood = new T.Color();
   /* What the conversation is about. Doors and clothes in the way have their own clocks: 1 is shut, and fully drawn. */
-  let spot = [], topic = '', taken = false, at = { x: 0, y: 0, z: 1 }, legs = [], soon = null, shut = [], veil = [];
+  let spot = [], topic = '', taken = false, at = { x: 0, y: 0, z: 1 }, legs = [], space = { left: 0, top: 0 }, spaceT = { left: 0, top: 0 }, soon = null, shut = [], veil = [];
   const HOME = { x: 0, y: 0, z: 1 }, marks = new T.Group(), ghosts = new T.Group();
   const flat = (color, opacity = 1) => new T.MeshBasicMaterial({ color, opacity, transparent: true, depthTest: false, depthWrite: false });
   const blue = flat(BLUE), white = flat('#fff'), shade = flat(BLUE, 0.35); marks.renderOrder = ghosts.renderOrder = 5; scene.add(marks, ghosts);
@@ -227,12 +227,17 @@ export function createView() {
     pose(); cam.aspect = w / h;
     const a = mode.hero ? -(56 - 34 * s) * Math.PI / 180 : -az, tan = Math.tan(cam.fov * Math.PI / 360), side = mode.hero && w > 900 ? 0.19 : 0;
     const out = swings() ? (1 - widest()) * info.W / info.G.doorCount : 0; // open doors need room, to the sides and in front
-    const need = Math.max(info.H / 2, ((info.W + out * 0.8) * Math.cos(a) + info.D * Math.abs(Math.sin(a))) / 2 / (cam.aspect * (1 - side * 1.4)));
+    const top = space.top / h; // what others need of the stage: a share of its width on the left, and pixels at the top
+    const need = Math.max(info.H / 2 / (1 - top), ((info.W + out * 0.8) * Math.cos(a) + info.D * Math.abs(Math.sin(a))) / 2 / (cam.aspect * (1 - side * 1.4) * (1 - space.left)));
     const wide = ease(clamp(1.35 - Math.abs(s - 0.5) / 0.32));
     const dist = (mode.hero ? 1.6 + 0.62 * wide : 1.3) * need / tan / (zoom * at.z) + info.D / 2 + out * 1.2;
     cam.position.set(at.x + Math.sin(a) * dist, at.y + dist * (mode.hero ? 0.3 : 0.13), Math.cos(a) * dist);
     cam.lookAt(at.x, mode.hero ? -0.1 - 0.08 * wide : at.y - 0.06 * info.H, mode.hero ? 0.55 * ease(clamp(1 - Math.abs(s - 0.52) / 0.42)) : 0);
-    side ? cam.setViewOffset(w, h, side * w, 0, w, h) : cam.clearViewOffset(); cam.updateProjectionMatrix();
+    side ? cam.setViewOffset(w, h, side * w, 0, w, h) : space.left || top ? cam.setViewOffset(w, h, -space.left * w / 2, -space.top / 2, w, h) : cam.clearViewOffset(); cam.updateProjectionMatrix();
+    if (top) { // the words above never cover the wardrobe, also when the camera is close
+      cam.updateMatrixWorld(); const highest = Math.min(...[1, -1].flatMap((q) => [info.D / 2 + out, -info.D / 2].map((z) => project(q * info.W / 2, info.H / 2, z)[1]))), down = space.top + 4 - highest;
+      if (down > 0) { cam.setViewOffset(w, h, -space.left * w / 2, -space.top / 2 - down, w, h); cam.updateProjectionMatrix(); }
+    }
     R.render(scene, cam); mode.after?.(project);
   }
   const v3 = new T.Vector3();
@@ -246,6 +251,7 @@ export function createView() {
     if (mode.scroll) sT = mode.scroll();
     const still = calm(), step = (v, t, k = 0.14) => (v === t ? t : (dirty = true, still || near(v, t) ? t : v + (t - v) * k));
     az = step(az, azT); zoom = step(zoom, zoomT); door = step(door, doorT, doorPace); lit = step(lit, litT, lightPace); left = step(left, leftT, lightPace); s = step(s, sT);
+    space.left = step(space.left, spaceT.left, lightPace); space.top = step(space.top, spaceT.top, lightPace);
     for (const d of shut) d.v = step(d.v, d.to, doorPace);
     for (const c of veil) c.v = step(c.v, c.to, lightPace);
     if (still && (legs.length || at.z !== 1)) travel([HOME]); // also when motion is stopped with the camera already close
@@ -274,7 +280,7 @@ export function createView() {
     const z = { '+': 1.1, '=': 1.1, '-': 0.9 }[e.key]; if (z && mode.zoom) { take(); zoomT = Math.max(0.8, Math.min(2.2, zoomT * z)); } });
   const ro = new ResizeObserver(() => { dirty = true; });
   return {
-    mount(h, m) { settle(); spot = []; topic = ''; taken = false; legs = []; at = { ...HOME }; shut = []; veil = []; empty(marks); el.dataset.spot = ''; if (host) ro.unobserve(host); host = h; mode = m; h.prepend(el); ro.observe(h); el.style.pointerEvents = m.hero ? 'none' : ''; el.tabIndex = m.hero ? -1 : 0; azT = az = m.az ?? 0.5; zoomT = zoom = 1; doorT = door = m.doors ?? 1; litT = lit = 0; leftT = left = 1; dirty = true; },
+    mount(h, m) { settle(); space = { left: 0, top: 0 }; spaceT = { left: 0, top: 0 }; spot = []; topic = ''; taken = false; legs = []; at = { ...HOME }; shut = []; veil = []; empty(marks); el.dataset.spot = ''; if (host) ro.unobserve(host); host = h; mode = m; h.prepend(el); ro.observe(h); el.style.pointerEvents = m.hero ? 'none' : ''; el.tabIndex = m.hero ? -1 : 0; azT = az = m.az ?? 0.5; zoomT = zoom = 1; doorT = door = m.doors ?? 1; litT = lit = 0; leftT = left = 1; dirty = true; },
     /** With `ghost`, shadows show where new parts will be, and the wardrobe changes a moment later. */
     update(G, tone, clothes, label, ghost = false) {
       el.setAttribute('aria-label', label); dirty = true;
@@ -299,6 +305,10 @@ export function createView() {
     },
     /** The middle of the top edge of the first frame, for a label. */
     get spotAt() { const b = info && boxes()[0]?.box; return b ? [(b.l + b.r) / 2, b.t, b.z] : null; },
+    /** Where the framed parts are on the stage, in pixels, a little inside their left edge. */
+    get framed() { return host && info ? boxes().map(({ box: b }) => project(b.l + (b.r - b.l) * 0.2, (b.b + b.t) / 2, b.z)) : []; },
+    /** Leaves space beside and above the wardrobe: a share of the width on the left, and pixels at the top. */
+    room(left, top) { spaceT = { left, top }; dirty = true; },
     turn(a) { azT = a; }, doors(v) { doorT = v; },
     /** Shelf lighting in one of ROOMS, or null for daylight. */
     light(room) { litT = room ? 1 : 0; leftT = room ? ROOMS[room].left : 1; }, get info() { return info; }, get scroll() { return s; } };

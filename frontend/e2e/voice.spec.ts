@@ -15,16 +15,16 @@ test('planning by voice, up to the summary', async ({ page }) => {
   expect(heard.width_cm).toBe('270'); await expect(width).toHaveValue('270');
   await say(page, 'a1', 'רשמתי רוחב 270 סנטימטר. מה הגובה?');
   await emit(page, { type: 'conversation.item.input_audio_transcription.completed', item_id: 'u1', transcript: 'שניים שבעים <b>' });
-  await expect(log.locator('p').first()).toContainText('שניים שבעים <b>'); await expect(log.locator('p').last()).toContainText('רשמתי');
-  await expect(page.locator('#talk-state')).toHaveText('מדברת');
+  await expect(log.locator('p').first()).toContainText('שניים שבעים <b>'); await expect(page.locator('#man-say')).toContainText('רשמתי'); // his words are above the wardrobe, the customer's stay below
+  await expect(page.locator('#talk-state')).toHaveText('מדבר');
   if (process.env.SHOTS) { await page.waitForTimeout(900); await page.screenshot({ path: `${process.env.SHOTS}/voice.png` }); }
   await page.focus('#talk-hush'); await page.keyboard.press('Enter'); await expect(page.locator('#talk-text')).toBeFocused(); expect((await fake(page)).sent.at(-1)!.type).toBe('output_audio_buffer.clear');
-  await log.getByRole('button', { name: /270/ }).click(); await expect(width).toBeFocused();
+  await page.locator('#man-say').getByRole('button', { name: /270/ }).click(); await expect(width).toBeFocused();
 
   // By hand, by voice, and undone by voice: one wardrobe.
   await page.click('[data-tone="walnut"]'); await expect.poll(async () => JSON.stringify((await fake(page)).sent)).toContain('גוון אגוז');
   expect((await ask(page, 'update_wardrobe', { width_cm: 9000 })).error).toContain('בין 60 ל־600'); await expect(width).toHaveValue('270');
-  await say(page, 'a2', 'גובה 240, עומק 60'); await expect(log.locator('[data-size-of="height"]')).toHaveText('240'); await expect(log.locator('[data-size-of="depth"]')).toHaveText('60'); await emit(page, { type: 'output_audio_buffer.stopped' });
+  await say(page, 'a2', 'גובה 240, עומק 60'); await expect(page.locator('#man-say [data-size-of="height"]')).toHaveText('240'); await expect(page.locator('#man-say [data-size-of="depth"]')).toHaveText('60'); await emit(page, { type: 'output_audio_buffer.stopped' });
   expect((await ask(page, 'undo')).tone).toBe('oak'); expect((await ask(page, 'undo')).width_cm).toBe('240'); await expect(width).toHaveValue('240');
   expect((await ask(page, 'undo')).error).toContain('אין שינוי');
   const before = (await fake(page)).sent.length;
@@ -70,7 +70,7 @@ test('two quick undos never bring back the default wardrobe', async ({ page }) =
   await page.waitForTimeout(500); await page.reload(); await expect(page.locator('#width')).toHaveValue('300');
 });
 
-test('she stays quiet while the customer speaks, and says when an answer failed', async ({ page }) => {
+test('he stays quiet while the customer speaks, and says when an answer failed', async ({ page }) => {
   await open(page); await page.click('#talk-go'); await page.click('#talk-go'); await expect(page.locator('#talk-time')).toBeVisible();
   await emit(page, { type: 'response.done', response: { output: [] } }, { type: 'input_audio_buffer.speech_started' });
   const creates = async () => (await fake(page)).sent.filter((e) => e.type === 'response.create').length, before = await creates();

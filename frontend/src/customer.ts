@@ -4,6 +4,7 @@ import { PRIVACY } from './home';
 import { $, announce, arrive, clothesPref, clothesShown, cm, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, setClothes, toast, val, view, type Handlers } from './ui';
 import { ROOMS, TONES } from './view3d.js';
 import { partName, type Cue, type Part, type Size } from './mentions';
+import { man } from './figure';
 import { isTalking, mountVoice, nearVoice, stopVoice, tellVoice, touchVoice } from './voice';
 
 let P: CustomerProject, url = '', past: Design[] = [], cell = 0, doors = 0, error: { id: string; text: string; value: string } | null = null, hot = '', hotTimer = 0;
@@ -84,6 +85,7 @@ function step(run: () => Promise<CustomerProject>, id = '', undo = false, quiet 
       error = null;
       const said = whatChanged(before, P.design), news = P.issues.filter((x) => !warned.includes(x.message)).map((x) => ` שימו לב: ${x.message}`).join('');
       if (said && !quiet) tellVoice(said + news);
+      if (quiet && said) man?.snap();
       if (quiet) for (const k of Object.keys(NUMS)) if (before[k as keyof typeof NUMS] !== P.design[k as keyof typeof NUMS]) mark(k);
       if (said && !quiet) announce(`${said}. ${P.range ? 'טווח מחיר: ' : ''}${rangeText(P)}.${news}`);
       if (!quiet && said) point(null, 'by hand');
@@ -118,6 +120,7 @@ function point(cue: Cue | null, topic: string) {
   lit = cue?.sizes ?? [];
   tag = isStill() && cue ? cue.parts.map(partName).join(' · ') : ''; // without camera moves, words help to find the part
   touched = ''; view.focus(cue && !lit.length ? cue.parts : [], topic);
+  if (lit.length) man?.measure(lit[0]); else man?.point(cue?.parts.length ? () => view!.framed : null);
 }
 const pointAt = (parts: Part[]) => point({ at: 0, parts, sizes: [], words: [] }, `part${++topics}`);
 /** She changed what is inside a cell: the camera goes there before she says so. */
@@ -146,7 +149,7 @@ async function voiceTool(name: string, args: object): Promise<object> {
   if (name === 'request_call') callButton();
   return result;
 }
-const voice = (host: string, inside = false) => mountVoice(host, { url, project: () => P, tool: voiceTool, ...(inside && view && { point }) });
+const voice = (host: string, inside = false) => mountVoice(host, { url, project: () => P, tool: voiceTool, ...(inside && view && { point, stage: $('#stage') }) });
 function valueOf(id: string, d: Design): number {
   if (isNum(id)) return d[id] / 10;
   const m = /^(shelves|drawers)(\d+)$/.exec(id);

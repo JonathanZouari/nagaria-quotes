@@ -18,6 +18,7 @@ Date · branch · PR
 
 ## Entries
 
+- [2026-12-31 A carpenter who talks beside the wardrobe](2026-12-31-carpenter-figure.md)
 - [2026-12-31 The picture follows the conversation](2026-12-31-voice-focus.md)
 - [2026-12-31 Screenshots in the README](2026-12-31-readme-screenshots.md)
 - [2026-12-31 Ready for students](2026-12-31-student-setup.md)
