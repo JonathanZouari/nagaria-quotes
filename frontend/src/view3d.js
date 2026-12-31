@@ -1,5 +1,6 @@
 /* One WebGL canvas, moved into whichever screen is open. Lengths here are metres. */
 import * as T from 'three';
+import { CAT, catGroup, catSpots, pickSpot } from './cat.js';
 import { clothesGroup } from './clothes.js';
 export const TONES = {
   oak: { name: 'אלון', c: '#d9b98a', g: '#8f6330', a: 1 }, walnut: { name: 'אגוז', c: '#7a4a2b', g: '#2f170a', a: 1.1 },
@@ -101,6 +102,12 @@ export function apart(group, i, n, s) {
   return run(OUT[group], i) - run(BACK[group], n - 1 - i);
 }
 
+/* The cat's last shelf, so that the next visit starts on another one. */
+const SHELF = 'nagaria-cat';
+let shelf = null;
+const lastShelf = () => { try { return localStorage.getItem(SHELF); } catch { return shelf; } };
+const keepShelf = (id) => { shelf = id; try { localStorage.setItem(SHELF, id); } catch { /* storage blocked: remembered for this visit */ } };
+
 export function createView() {
   let R; try { R = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch { return null; }
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
@@ -113,7 +120,8 @@ export function createView() {
   scene.add(hemi, sun, fill, floor);
   const dark = new T.MeshStandardMaterial({ color: '#2b2a26', roughness: 0.45, metalness: 0.4 });
   let group = null, info = null, key = '', host = null, mode = {}, dirty = true, az = 0.5, azT = 0.5, zoom = 1, zoomT = 1, s = 0, sT = 0, door = 1, doorT = 1, lit = 0, litT = 0, left = 1, leftT = 1, glow = null, clothing = [];
-  const warm = new T.Color(WARM), hot = warm.clone().lerp(new T.Color('#fff'), 0.55), off = new T.Color('#6f6d66'), oak = new T.Color(TONES.oak.c), onWood = new T.Color();
+  let cat = null, spot = null, dressed = false, wokeAt = null;
+  const warm = new T.Color(WARM), hot = warm.clone().lerp(new T.Color('#fff'), 0.55), off = new T.Color('#6f6d66'), oak = new T.Color(TONES.oak.c), ginger = new T.Color('#e2873a'), onWood = new T.Color();
   const calm = () => document.documentElement.hasAttribute('data-still');
 
   function build(G, tone, clothes) {
@@ -146,6 +154,20 @@ export function createView() {
     el.dataset.clothes = String(worn ? worn.userData.shirts : 0);
     scene.add(group); floor.position.y = -info.H / 2 - 0.001;
   }
+  /* A new shelf on every visit and whenever the clothes are put away. Otherwise the cat stays, as long as it fits. */
+  function settle(G, clothes) {
+    const spots = mode.cat ? catSpots(G, clothes) : [], stays = dressed && !clothes ? null : spots.find((p) => p.id === spot?.id); dressed = clothes;
+    if (!stays) { wokeAt = null; spot = pickSpot(spots, lastShelf()); if (spot) keepShelf(spot.id); } else spot = stays;
+    el.dataset.cat = spot?.id ?? ''; el.dataset.awake = wokeAt === null ? '0' : '1';
+    if (cat) cat.group.visible = !!spot;
+    if (!spot) return;
+    if (!cat) { cat = catGroup(); scene.add(cat.group); for (const m of cat.mats) { m.emissive.copy(m.vertexColors ? ginger : m.color).multiply(warm); m.emissiveIntensity = 0; } }
+    const { x, y0, z } = info.cells[spot.cell];
+    cat.group.position.set(x, y0 + spot.y / 1000, z + (G.innerDepth - 30 - CAT.depth) / 2000 - 0.02); // near the front edge
+    if (wokeAt === null) cat.pose(0, true);
+  }
+  const catAwaits = () => !!spot && door < 0.5;
+  function wake() { if (wokeAt !== null) return; wokeAt = last; el.dataset.awake = '1'; mode.cat(); }
   const swings = () => !!mode.swing && !info.G.slidingDepth;
   /* Turns a door on its outer front edge, on the side away from the handle, and returns how solid it is drawn.
      Neighbours share a hinge line, so only the two end doors may pass a right angle. A door that would stand
@@ -162,6 +184,7 @@ export function createView() {
     if (lit && !glow) { glow = glowOf(info.G, info); group.add(...glow); }
     const inside = lit * (1 - door);
     for (const m of clothing) m.emissiveIntensity = 0.55 * inside;
+    for (const m of cat?.mats ?? []) m.emissiveIntensity = 0.4 * inside;
     if (!glow) return;
     const [wash, strips, seams] = glow, gap = lit * clamp(1 - (1 - door) * 4);
     wash.visible = inside > 0.004; wash.material.color.copy(onWood).multiplyScalar(inside);
@@ -195,7 +218,7 @@ export function createView() {
   const v3 = new T.Vector3();
   const project = (x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * host.clientWidth, (1 - v3.y) / 2 * host.clientHeight]; };
   const near = (a, b) => Math.abs(a - b) < 0.0005;
-  let last = 0;
+  let last = 0, blinked = false;
   (function loop(now = 0) {
     // Doors and light go by the clock, so a slow computer shows fewer steps and not a slower door.
     const pace = (perSecond) => 1 - Math.exp(-perSecond * Math.min(0.25, (now - last) / 1000)), doorPace = pace(mode.swing ? 5 : 9), lightPace = pace(6); last = now;
@@ -203,6 +226,11 @@ export function createView() {
     if (mode.scroll) sT = mode.scroll();
     const still = calm(), step = (v, t, k = 0.14) => (v === t ? t : (dirty = true, still || near(v, t) ? t : v + (t - v) * k));
     az = step(az, azT); zoom = step(zoom, zoomT); door = step(door, doorT, doorPace); lit = step(lit, litT, lightPace); left = step(left, leftT, lightPace); s = step(s, sT);
+    if (wokeAt !== null) {
+      const eye = cat.pose((now - wokeAt) / 1000 + 0.001, still);
+      if (!still || !eye || !blinked) dirty = true; // without motion only the eye changes, once each way
+      blinked = eye; if (!eye) { wokeAt = null; el.dataset.awake = '0'; }
+    }
     if (dirty) { dirty = false; render(); }
   })();
   let drag = null, moved = 0;
@@ -213,15 +241,18 @@ export function createView() {
     const r = el.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam);
     // Outlines count as hit from a metre away, so only solid parts are asked. Open doors are looked past.
     const isDoor = (o) => info.items.some((p) => p.k === 'door' && (p.o === o || p.o === o.parent));
-    const hit = ray.intersectObject(group, true).find((x) => x.object.isMesh && (door > 0.5 || !isDoor(x.object))); if (hit) mode.pick(Math.max(0, Math.min(info.count - 1, Math.floor((info.W / 2 - hit.point.x) / (info.sw + info.b)))));
+    const hit = ray.intersectObject(group, true).find((x) => x.object.isMesh && (door > 0.5 || !isDoor(x.object)));
+    const paw = catAwaits() && ray.intersectObject(cat.group, true)[0]; if (paw && (!hit || paw.distance < hit.distance)) return wake();
+    if (hit) mode.pick(Math.max(0, Math.min(info.count - 1, Math.floor((info.W / 2 - hit.point.x) / (info.sw + info.b)))));
   });
   el.addEventListener('wheel', (e) => { if (!mode.zoom) return; e.preventDefault(); zoomT = Math.max(0.8, Math.min(2.2, zoomT * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
-  el.addEventListener('keydown', (e) => { const q = { ArrowLeft: 0.15, ArrowRight: -0.15 }[e.key]; if (q && !mode.hero) { e.preventDefault(); azT = Math.max(-1.05, Math.min(1.05, azT + q)); }
+  el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && catAwaits()) { e.preventDefault(); wake(); }
+    const q = { ArrowLeft: 0.15, ArrowRight: -0.15 }[e.key]; if (q && !mode.hero) { e.preventDefault(); azT = Math.max(-1.05, Math.min(1.05, azT + q)); }
     const z = { '+': 1.1, '=': 1.1, '-': 0.9 }[e.key]; if (z && mode.zoom) zoomT = Math.max(0.8, Math.min(2.2, zoomT * z)); });
   const ro = new ResizeObserver(() => { dirty = true; });
   return {
-    mount(h, m) { if (host) ro.unobserve(host); host = h; mode = m; h.prepend(el); ro.observe(h); el.style.pointerEvents = m.hero ? 'none' : ''; el.tabIndex = m.hero ? -1 : 0; azT = az = m.az ?? 0.5; zoomT = zoom = 1; doorT = door = m.doors ?? 1; litT = lit = 0; leftT = left = 1; dirty = true; },
-    update(G, tone, clothes, label) { build(G, tone, clothes); el.setAttribute('aria-label', label); dirty = true; },
+    mount(h, m) { if (host) ro.unobserve(host); host = h; mode = m; h.prepend(el); ro.observe(h); el.style.pointerEvents = m.hero ? 'none' : ''; el.tabIndex = m.hero ? -1 : 0; azT = az = m.az ?? 0.5; zoomT = zoom = 1; doorT = door = m.doors ?? 1; litT = lit = 0; leftT = left = 1; spot = wokeAt = null; dressed = false; dirty = true; },
+    update(G, tone, clothes, label) { build(G, tone, clothes); settle(G, clothes); el.setAttribute('aria-label', label + (spot ? ' על אחד המדפים ישן חתול ג׳ינג׳י. כשרואים את הפנים, Enter מעיר אותו.' : '')); dirty = true; },
     turn(a) { azT = a; }, doors(v) { doorT = v; },
     /** Shelf lighting in one of ROOMS, or null for daylight. */
     light(room) { litT = room ? 1 : 0; leftT = room ? ROOMS[room].left : 1; }, get info() { return info; }, get scroll() { return s; } };

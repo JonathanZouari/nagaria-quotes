@@ -189,7 +189,7 @@ function plan(): Handlers {
     if (on) $('#stage').dataset.room = room; else delete $('#stage').dataset.room;
     view?.light(on ? room : null);
   };
-  mount($('#stage'), { doors, swing: true, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P, clothesPref());
+  mount($('#stage'), { doors, swing: true, az: 0.5, zoom: true, after: dims, cat: () => announce('החתול פקח עין וחזר לישון.'), pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P, clothesPref());
   typing = ''; setDoors(doors); setLight(false); clothesText(); $('#clothes').hidden = !view; panel(); voice('#right');
   $('#dark').addEventListener('input', () => setLight(true));
   $('#panel').addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if ('num' in t.dataset) typing = t.id; });

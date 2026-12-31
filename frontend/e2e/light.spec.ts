@@ -52,7 +52,9 @@ test('the light switch and the room slider', async ({ page }) => {
 
 test('the light follows the doors and every change', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('nagaria-clothes', '0')); // the wood is measured, and clothes would hide it
-  await plan(page); await page.click('#light'); await page.focus('#dark'); await page.keyboard.press('End'); await settle(page);
+  await plan(page);
+  while (/^1:/.test((await page.locator('canvas.gl').getAttribute('data-cat')) ?? '')) { await page.click('#clothes'); await page.click('#clothes'); } // the cat must not sleep in the measured cell
+  await page.click('#light'); await page.focus('#dark'); await page.keyboard.press('End'); await settle(page);
   const open = await look(page);
   expect(await settle(page, () => page.click('#doors'))).toBeGreaterThan(5);
   const shut = await look(page); expect(open.light).toBeGreaterThan(shut.light * 1.8);
