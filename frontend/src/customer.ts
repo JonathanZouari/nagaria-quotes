@@ -2,6 +2,7 @@ import { api, type Action, type CustomerProject, type Design } from './api';
 import { isStill } from './access';
 import { PRIVACY } from './home';
 import { $, announce, arrive, clothesPref, clothesShown, cm, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, setClothes, toast, val, view, type Handlers } from './ui';
+import { mountReach, reachButton, reachFields, reachNote, type Reach } from './reachView';
 import { ROOMS, TONES } from './view3d.js';
 import { mountVoice, stopVoice, tellVoice } from './voice';
 
@@ -17,7 +18,9 @@ const none: Handlers = {};
 let handlers = none;
 /** One set of listeners that always points at the screen now showing. */
 const live: Handlers = { click: (e) => handlers.click?.(e), change: (e) => handlers.change?.(e), submit: (e) => handlers.submit?.(e) };
-function show(next: () => Handlers): Handlers { const again = handlers !== none; scrollTo(0, 0); handlers = next(); arrive(again); return live; }
+/** Only while the planner is open, so the heights go with the screen. */
+let reach: Reach | null = null;
+function show(next: () => Handlers): Handlers { const again = handlers !== none; reach = null; scrollTo(0, 0); handlers = next(); arrive(again); return live; }
 function callButton() {
   nav(P.consent && P.status !== 'rejected' ? `<button type="button" class="end" id="call" ${P.callAsked ? 'aria-disabled="true"' : ''}>${P.callAsked ? 'נחזור אליכם בטלפון' : 'רוצים שנתקשר?'}</button>` : '');
   document.getElementById('call')?.addEventListener('click', async () => {
@@ -84,7 +87,7 @@ function step(run: () => Promise<CustomerProject>, id = '', undo = false, quiet 
       const said = whatChanged(before, P.design), news = P.issues.filter((x) => !warned.includes(x.message)).map((x) => ` שימו לב: ${x.message}`).join('');
       if (said && !quiet) tellVoice(said + news);
       if (quiet) for (const k of Object.keys(NUMS)) if (before[k as keyof typeof NUMS] !== P.design[k as keyof typeof NUMS]) mark(k);
-      if (said && !quiet) announce(`${said}. ${P.range ? 'טווח מחיר: ' : ''}${rangeText(P)}.${news}`);
+      if (said && !quiet) announce(`${said}. ${P.range ? 'טווח מחיר: ' : ''}${rangeText(P)}.${news} ${reach?.said() ?? ''}`.trim());
       if (!undo && said) past = [...past, before].slice(-30);
       cell = Math.min(cell, P.design.sections.length - 1);
     } catch (e) {
@@ -149,7 +152,7 @@ function panel() {
   const undo = $<HTMLButtonElement>('#undo'); $('#pricebar strong').innerHTML = range(P);
   if (!past.length && document.activeElement === undo) $('#doors').focus(); // a disabled button drops the keyboard
   undo.disabled = !past.length;
-  draw(P);
+  draw(P); reach?.refresh();
   waitingToDraw = held || typing !== '';
   if (waitingToDraw) return;
   const d = P.design, focused = document.activeElement as HTMLElement | null, p = $('#panel'), had = p.contains(focused), key = ['step', 'set', 'tone'].find((k) => focused?.dataset[k]), id = focused?.id, top = p.scrollTop;
@@ -178,7 +181,7 @@ function dims(project: (x: number, y: number, z: number) => [number, number]) {
   }).join('');
 }
 function plan(): Handlers {
-  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
+  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><svg class="reach" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div>${reachButton}${reachFields}<button type="button" id="undo" class="undo">ביטול פעולה</button></div></div>${reachNote}</div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
   const setDoors = (v: number) => { doors = v; view?.doors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
   const clothesText = () => { $('#clothes').textContent = clothesShown() ? 'הסתרת בגדים' : 'הצגת בגדים'; };
   /* Only a picture: it is never saved, sent or priced. */
@@ -189,7 +192,8 @@ function plan(): Handlers {
     if (on) $('#stage').dataset.room = room; else delete $('#stage').dataset.room;
     view?.light(on ? room : null);
   };
-  mount($('#stage'), { doors, swing: true, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P, clothesPref());
+  reach = mountReach(() => P, () => doors > 0, () => setDoors(0));
+  mount($('#stage'), { doors, swing: true, az: 0.5, zoom: true, after: (project: Parameters<Reach['draw']>[0]) => { dims(project); reach?.draw(project); }, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P, clothesPref());
   typing = ''; setDoors(doors); setLight(false); clothesText(); $('#clothes').hidden = !view; panel(); voice('#right');
   $('#dark').addEventListener('input', () => setLight(true));
   $('#panel').addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if ('num' in t.dataset) typing = t.id; });
@@ -201,6 +205,7 @@ function plan(): Handlers {
   return {
     click(e) {
       const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+      if (reach?.click(b, (e as MouseEvent).shiftKey)) return;
       const D = b.dataset;
       if (D.step) { const [id, s] = D.step.split(':'); mark(id); void change(() => numberAction(id, valueOf(id, P.design) + Number(s)), id); }
       else if (D.set) { const [k, v] = D.set.split(':'); if (k === 'doors') setDoors(1); void change(() => ({ type: 'set', patch: { [k]: v } })); }
@@ -215,7 +220,7 @@ function plan(): Handlers {
     },
     change(e) {
       const t = e.target as HTMLInputElement;
-      if (t.id === 'dark') return; // the room is not part of the design
+      if (t.id === 'dark' || reach?.change(t)) return; // neither the room nor a person's height is part of the design
       if ('num' in t.dataset) {
         typing = '';
         const v = parseFloat(t.value.replace(',', '.'));

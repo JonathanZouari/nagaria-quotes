@@ -131,3 +131,13 @@ html:not([data-still]) .parts{position:absolute;width:1px;height:1px;overflow:hi
 .tag.diff{background:var(--warnbg);color:var(--warn)}.tag.cheap{background:var(--main);color:var(--on);margin-inline-start:6px}
 [data-contrast] .compare td.odd{outline:2px solid var(--main);outline-offset:-4px}[data-contrast] .front{background:#000}
 @media(max-width:600px){.compare col.k{width:5.5rem}.compare th[scope=row]{white-space:normal!important}.compare td,.compare tbody th{padding:8px 4px}.compare thead .front{height:90px}.compare .tag.diff{display:block;width:max-content;margin-top:2px}}
+/* reach check */
+#reach[aria-pressed=true]{background:var(--main);color:var(--on);border-color:var(--main)}
+#people{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:3px 12px}#people[hidden]{display:none}
+.tall{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.tall[hidden],.tall [hidden]{display:none}.tall button[data-tall]{width:44px;padding:0;font-size:1.25rem}.tall input{width:4.2rem;min-height:44px;text-align:center;font-weight:700;padding:4px}.tall .wrong{color:var(--err);font-weight:600;font-size:0.9375rem}
+#reachnote{background:var(--surface);color:var(--ink);border-top:1px solid var(--line);padding:9px 20px;font-size:1rem;font-weight:600;line-height:1.4;z-index:2}
+.reach{--one:#3f4d2a;--two:#7a4a2b;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.stage[data-room] .reach{--one:#dfe3c4;--two:#e2a873;--ink:#f4f1e6}.stage[data-room=dusk] .reach{--one:#2b3519;--two:#5a3018;--ink:#23291c}[data-contrast] .stage .reach{--one:#fff;--two:#ffe100;--ink:#fff}
+.reach .line{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:7 5}.reach .n0 path{fill:var(--one)}.reach .n1 path{fill:var(--two)}
+.reach text{font:700 1rem Assistant,Arial;text-anchor:middle;dominant-baseline:central;direction:rtl;fill:var(--ink)}
+.reach .bad{fill:#a3391d}.reach pattern rect{fill:#fff}.reach .tag rect{fill:#fff;stroke:#a3391d}.reach .tag text{fill:#8c2f12}
+@media(max-width:900px){#right .stage:has(#people:not([hidden])){height:78vh;min-height:640px}}
