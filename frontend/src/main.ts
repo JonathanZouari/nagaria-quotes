@@ -1,20 +1,23 @@
 import './style.css';
 import { openAccess } from './access';
 import { ApiError } from './api';
+import { board } from './board';
+import { catalog } from './catalog';
 import { customer } from './customer';
 import { watchForms } from './errors';
 import { home } from './home';
 import { login, owner, settings } from './owner';
 import { statement } from './statement';
+import { stopVoice } from './voice';
 import { $, arrive, esc, go, nav, newPage, samePage, type Handlers } from './ui';
 
 let on: Handlers = {}, first = true;
 async function route() {
-  newPage();
+  newPage(); stopVoice();
   const current = samePage(), [area = '', a = '', b = ''] = location.pathname.split('/').filter(Boolean);
   on = {}; scrollTo(0, 0); openAccess(false);
   try {
-    const next = area === '' ? home() : area === 'accessibility' ? statement() : area === 'p' && a ? await customer(a) : area === 'admin' ? await (a === 'settings' ? settings() : owner(a === 'p' && b ? b : undefined)) : null;
+    const next = area === '' ? home() : area === 'accessibility' ? statement() : area === 'catalog' && !a ? await catalog() : area === 'p' && a ? await customer(a) : area === 'admin' ? await (a === 'settings' ? settings() : a === 'board' ? board() : owner(a === 'p' && b ? b : undefined)) : null;
     if (!current()) return;
     if (next) on = next; else lost('הדף לא נמצא.');
   } catch (e) {

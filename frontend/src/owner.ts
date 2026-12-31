@@ -4,12 +4,12 @@ import { $, cm, dl, esc, facts, go, issueNotes, money, mount, nav, samePage, STA
 
 const linkOf = (p: OwnerProject) => `${location.origin}/p/${p.token}`;
 const waits = (r: QueueRow) => (r.waiting_since ? Date.now() - Date.parse(r.waiting_since) : -1);
-function ago(iso: string) {
+export function ago(iso: string) {
   const h = Math.floor((Date.now() - Date.parse(iso)) / 36e5);
   return h < 1 ? 'עכשיו' : h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : h < 24 ? `${h} שעות` : h < 48 ? 'יום' : `${Math.floor(h / 24)} ימים`;
 }
-function ownerNav(here: string) {
-  nav(`<a href="/admin" ${here === 'queue' ? 'aria-current="page"' : ''}>פניות</a><a href="/admin/settings" ${here === 'settings' ? 'aria-current="page"' : ''}>מחירון וכללי נגרות</a><button type="button" class="end" id="out">יציאה</button>`);
+export function ownerNav(here: string) {
+  nav(`<a href="/admin" ${here === 'queue' ? 'aria-current="page"' : ''}>פניות</a><a href="/admin/board" ${here === 'board' ? 'aria-current="page"' : ''}>לוח</a><a href="/admin/settings" ${here === 'settings' ? 'aria-current="page"' : ''}>מחירון וכללי נגרות</a><button type="button" class="end" id="out">יציאה</button>`);
   $('#out').onclick = async () => { await api('POST', '/logout').catch(() => null); go('/'); };
 }
 
@@ -41,6 +41,7 @@ export async function owner(id?: string): Promise<Handlers> {
 ${p.sums ? `<div class="tot"><span class="small muted">סה״כ ללקוח</span><strong id="total"></strong></div>` : '<span class="tot"></span>'}
 ${editable() ? '<button class="go" id="send">אישור ושליחה</button>' : ''}<a class="btn" href="tel:${p.phone}">התקשרות</a></header>
 <div><div class="stage"></div><div style="margin-top:18px">${dl(facts(p))}</div>${says.map(([k, t]) => `<p style="margin-top:12px"><b>${k}:</b> ${esc(t)}</p>`).join('')}${issueNotes(p.issues)}${p.gap !== null && Math.abs(p.gap) > 25 ? `<p class="note">המחיר ${p.gap > 0 ? 'גבוה' : 'נמוך'} ב־${Math.abs(p.gap)}% מהמקובל למ״ר.</p>` : ''}
+${p.talks.map((t) => `<details><summary>שיחה עם הסוכנת, ${new Date(t.started_at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}</summary><p class="small muted">התמלול אוטומטי ומגיע מהדפדפן של הלקוח. ייתכנו טעויות, והוא לא התחייבות.</p>${t.transcript.map((s) => `<p><b>${s.who === 'me' ? 'לקוח' : 'סוכנת'}:</b> ${esc(s.text)}</p>`).join('')}</details>`).join('')}
 <h2 class="h3" style="margin-top:22px">הקישור של הלקוח</h2><p class="link">${linkOf(p)}</p><div class="row" style="margin-top:10px"><a class="btn" target="_blank" rel="noopener" href="${esc(waLink(p.phone, p.status === 'sent' ? `שלום ${p.name}, הצעת המחיר לארון מוכנה: ${linkOf(p)}` : `שלום ${p.name}, כאן אפשר לתכנן את הארון ולראות אותו: ${linkOf(p)}`))}">שליחה בוואטסאפ</a><canvas id="qr" role="img" aria-label="קוד לסריקה שפותח את הקישור"></canvas></div>
 <div class="row" style="margin-top:16px">${p.call_reason ? '<button type="button" data-do="call-done">דיברנו, סיימתי</button>' : ''}${p.lines && ['sent', 'rejected'].includes(p.status) ? '<button type="button" data-do="reopen">פתיחה לעריכה</button>' : ''}${!['approved', 'rejected'].includes(p.status) ? '<button type="button" data-do="reject">דחיית הפנייה</button>' : ''}</div></div>
 ${p.lines ? `<div class="scroll"><table><thead><tr><th>סעיף</th><th>כמות</th><th>מחיר</th><th>סה״כ</th></tr></thead><tbody>${p.lines.map((l, i) => `<tr><td>${esc(l.label)}</td><td><input id="qty${i}" type="number" step="any" min="0" value="${l.qty}" ${ro} aria-label="כמות, ${esc(l.label)}"></td><td><input id="unit${i}" type="number" step="any" value="${l.unitPrice ?? ''}" ${ro} aria-label="מחיר, ${esc(l.label)}"></td><td id="line${i}"></td></tr>`).join('')}</tbody>

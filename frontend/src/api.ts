@@ -15,15 +15,17 @@ export interface Geometry {
 }
 export interface Issue { code: string; level: 'block' | 'warn'; message: string; fixes: { label: string; action: Action }[] }
 export interface Drawing { design: Design; geometry: Geometry; issues: Issue[]; range: { low: number; high: number } | null; missing: string[] }
+export interface CatalogModel extends Pick<Drawing, 'design' | 'geometry' | 'range'> { id: string; name: string; blurb: string }
 export type Status = 'draft' | 'waiting' | 'sent' | 'changes' | 'approved' | 'rejected';
-export interface CustomerProject extends Drawing { name: string; status: Status; consent: boolean; callAsked: boolean; total: number | null; note: string }
+export interface CustomerProject extends Drawing { name: string; status: Status; consent: boolean; callAsked: boolean; voice: boolean; total: number | null; note: string }
 export interface Line { label: string; qty: number; unitPrice: number | null; total: number }
 export interface OwnerProject extends Drawing {
   id: string; token: string; name: string; phone: string; status: Status; margin_pct: number | null; vat_pct: number | null; total: number | null;
   owner_note: string; customer_note: string; measure_request: string; call_reason: string; waiting_since: string | null; updated_at: string;
+  talks: { started_at: string; transcript: { who: 'me' | 'agent'; text: string }[] }[];
   lines: Line[] | null; sums: { cost: number; profit: number; vat: number; total: number } | null; gap: number | null;
 }
-export interface QueueRow { id: string; name: string; status: Status; call_reason: string; waiting_since: string | null; created_at: string; width: number }
+export interface QueueRow { id: string; name: string; status: Status; call_reason: string; waiting_since: string | null; created_at: string; width: number; status_since: string; status_since_estimated: boolean }
 export interface Setting { key: string; label: string; unit: string; value: number | null }
 
 export class ApiError extends Error { constructor(message: string, readonly status: number) { super(message); } }

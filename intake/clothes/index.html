@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>אפיון בגדים לדוגמה</title>
+<meta name="claude:search" content="Hebrew right-to-left multiple-choice questionnaire for specifying sample clothes inside a 3D wardrobe planner: shirts on hangers on the rod and folded towels on the shelves, with a show and hide switch. Ten questions; every question and every option has a worked example and a drawing. A live low-poly 3D wardrobe cell follows the answers, with sliders for cell width and depth. Olive, oak and sand colours. Also: feature spec, requirements survey, scale figures.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header><div class="in top">
+<div><h1>בגדים לדוגמה בארון</h1>
+<p>קולבים עם חולצות על המוט ומגבות מקופלות על המדפים, כדי שהלקוח יבין את קנה המידה, ומתג שמציג ומסתיר אותם. 10 שאלות, ובכל שאלה ובכל תשובה יש דוגמה ותמונה.</p>
+<p class="done"><b>מתי זה גמור, לפי הבקשה:</b> גאומטריה low-poly שמתאימה את עצמה לרוחב התא.</p></div>
+<div class="demo"><div id="model"></div>
+<div class="ctl"><label for="w">רוחב התא <output id="wv" for="w">80 ס״מ</output></label><input type="range" id="w" min="25" max="150" value="80">
+<label for="d">עומק הארון <output id="dv" for="d">60 ס״מ</output></label><input type="range" id="d" min="30" max="70" value="60">
+<button type="button" id="show">הסתרת בגדים</button><p id="info" aria-live="polite"></p>
+<p id="hint">הדגם בנוי מהבחירות שלכם. גררו או השתמשו בחצים כדי לסובב.</p></div></div>
+</div></header>
+<nav aria-label="מעבר בין שאלות"><div id="tape" class="in"></div>
+<div id="bar" class="in"><span id="count"></span><span id="status" role="status">טוען תשובות…</span></div></nav>
+<main id="questions" class="in"></main>
+<footer><div class="in">
+<h2>סיימתם?</h2>
+<p>חזרו לשיחה עם Claude וכתבו „סיימתי בגדים". אם למעלה כתוב שהתשובות נשמרו רק בדפדפן, העתיקו אותן מכאן והדביקו בשיחה.</p>
+<button id="copy" type="button">העתקת כל התשובות</button> <span id="copied" role="status"></span>
+<textarea id="out" readonly hidden aria-label="כל התשובות כטקסט"></textarea>
+</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="questions.js"></script>
+<script src="mock.js"></script>
+<script src="three-view.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

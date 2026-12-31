@@ -1,6 +1,7 @@
 # הנגרייה: תכנון ארון והצעת מחיר
 
 The customer plans a wardrobe in 3D and sees a price range; the carpenter checks, edits and approves the quote.
+**Students and new developers: start with `CONTRIBUTING.md`.**
 Product: `PRD.md`. Design: `DESIGN.md`. `mockup/` and `intake/` are the earlier clickable mockup and questionnaires.
 
 ```
@@ -21,7 +22,7 @@ Work on `dev`, check it on the development site, then merge into `main`.
 
 | Service | Variables |
 |---|---|
-| backend | `DATABASE_URL`, `OWNER_PASSWORD` (login to `/admin`), `SESSION_SECRET`, `PORT` |
+| backend | `DATABASE_URL`, `OWNER_PASSWORD` (login to `/admin`), `SESSION_SECRET`, `PORT`, and for the voice agent `OPENAI_API_KEY` (empty: the agent is not shown) and `VOICE_MONTHLY_MINUTES` (default 300; one day may use a fifth of it) |
 | frontend | `BACKEND_URL` (private address of the backend), `PORT` |
 
 ## Run locally
@@ -70,6 +71,10 @@ Their links change each time. It refuses to run on production.
 cd backend && .venv/Scripts/python -m pytest -q --cov=app          # empties the local tables
 cd frontend && BASE_URL=http://localhost:5180 OWNER_PASSWORD=... npm run e2e   # adds a request: never against production
 ```
+
+One server accepts 10 new requests an hour and the browser tests make more, so run them in two parts and restart the backend between them:
+`npm run e2e -- voice clothes board`, then `npm run e2e -- access catalog flow light`.
+GitHub runs everything on each pull request (`.github/workflows/test.yml`).
 
 ## Good to know
 

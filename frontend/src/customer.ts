@@ -1,8 +1,9 @@
 import { api, type Action, type CustomerProject, type Design } from './api';
 import { isStill } from './access';
 import { PRIVACY } from './home';
-import { $, announce, arrive, cm, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, toast, val, view, type Handlers } from './ui';
-import { TONES } from './view3d.js';
+import { $, announce, arrive, clothesPref, clothesShown, cm, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, setClothes, toast, val, view, type Handlers } from './ui';
+import { ROOMS, TONES } from './view3d.js';
+import { mountVoice, stopVoice, tellVoice } from './voice';
 
 let P: CustomerProject, url = '', past: Design[] = [], cell = 0, doors = 0, error: { id: string; text: string; value: string } | null = null, hot = '', hotTimer = 0;
 
@@ -27,6 +28,7 @@ function callButton() {
 }
 function screen(): Handlers {
   callButton();
+  if (!['draft', 'changes'].includes(P.status)) stopVoice();
   if (!P.consent) return show(consent);
   return show({ draft: plan, changes: plan, waiting, rejected: waiting, sent: quote, approved: quote }[P.status]);
 }
@@ -66,30 +68,62 @@ const rangeText = (d: CustomerProject) => Object.assign(document.createElement('
 
 /* Changes run one after another, each on the result of the one before, so fast clicks are never lost. */
 let line: Promise<unknown> = Promise.resolve();
-function change(make: () => Action | Design, id = '', undo = false) {
+const change = (make: () => Action | Design, id = '', undo = false) => step(() => { const what = make(); return 'type' in what ? api('POST', url + '/action', what) : api('PUT', url + '/design', what); }, id, undo);
+/** With `quiet` the voice agent is the one who asked: it says what happened, and gets the error instead of the page. */
+function step(run: () => Promise<CustomerProject>, id = '', undo = false, quiet = false): Promise<string> {
   const current = samePage();
-  line = line.then(async () => {
-    if (!current()) return;
+  const done = line.then(async (): Promise<string> => {
+    if (!current()) return 'הדף נסגר.';
+    let failed = '';
     const before = P.design, warned = P.issues.map((x) => x.message);
     try {
-      const what = make();
-      const next: CustomerProject = 'type' in what ? await api('POST', url + '/action', what) : await api('PUT', url + '/design', what);
-      if (!current()) return;
+      const next = await run();
+      if (!current()) return 'הדף נסגר.';
       P = next;
       error = null;
       const said = whatChanged(before, P.design), news = P.issues.filter((x) => !warned.includes(x.message)).map((x) => ` שימו לב: ${x.message}`).join('');
-      if (said) announce(`${said}. ${P.range ? 'טווח מחיר: ' : ''}${rangeText(P)}.${news}`);
-      if (!undo) past = [...past, before].slice(-30);
+      if (said && !quiet) tellVoice(said + news);
+      if (quiet) for (const k of Object.keys(NUMS)) if (before[k as keyof typeof NUMS] !== P.design[k as keyof typeof NUMS]) mark(k);
+      if (said && !quiet) announce(`${said}. ${P.range ? 'טווח מחיר: ' : ''}${rangeText(P)}.${news}`);
+      if (!undo && said) past = [...past, before].slice(-30);
       cell = Math.min(cell, P.design.sections.length - 1);
     } catch (e) {
-      const text = (e as Error).message;
+      const text = failed = (e as Error).message;
       const field = document.getElementById(id) as HTMLInputElement | null;
-      if (field) error = { id, text, value: field.value }; else toast(text);
+      if (quiet) { /* the agent explains it */ } else if (field) error = { id, text, value: field.value }; else toast(text);
     }
-    if (document.getElementById('panel')) panel();
+    if (document.getElementById('panel')) panel(); else if (quiet && !failed) refill(before);
+    return failed;
   });
-  return line;
+  line = done;
+  return done;
 }
+/** Looks at the history only when its turn comes, and forgets a step only once it is really undone. */
+const undoLast = (quiet = false) => step(async () => {
+  const last = past.at(-1);
+  if (!last) { if (quiet) throw new Error('אין שינוי לבטל.'); return P; }
+  const { address, floor, elevator, targetDate, budget, budgetUnknown, notes: text } = P.design;
+  const next = await api<CustomerProject>('PUT', url + '/design', { ...last, address, floor, elevator, targetDate, budget, budgetUnknown, notes: text });
+  past = past.slice(0, -1);
+  return next;
+}, '', true, quiet);
+
+/* ---------- voice agent ---------- */
+async function voiceTool(name: string, args: object): Promise<object> {
+  if (name === 'undo') { const failed = await undoLast(true); if (failed) return { error: failed }; }
+  if (name === 'open_summary') {
+    await line;
+    if (error || typing) return { error: 'הלקוח עוד ממלא שדה במסך, או שיש בו ערך לא תקין. צריך לסיים אותו קודם.' };
+    if (document.getElementById('panel')) show(summary);
+  }
+  const local = name === 'undo' || name === 'open_summary';
+  let result: object = {};
+  const failed = await step(async () => { const r = await api<{ project: CustomerProject; result: object }>('POST', url + '/voice/tool', { name: local ? 'get_wardrobe' : name, args: local ? {} : args }); result = r.result; return r.project; }, '', false, true);
+  if (failed) return { error: failed };
+  if (name === 'request_call') callButton();
+  return result;
+}
+const voice = (host: string) => mountVoice(host, { url, project: () => P, tool: voiceTool });
 function valueOf(id: string, d: Design): number {
   if (isNum(id)) return d[id] / 10;
   const m = /^(shelves|drawers)(\d+)$/.exec(id);
@@ -144,10 +178,20 @@ function dims(project: (x: number, y: number, z: number) => [number, number]) {
   }).join('');
 }
 function plan(): Handlers {
-  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
+  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
   const setDoors = (v: number) => { doors = v; view?.doors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
-  mount($('#stage'), { doors, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P);
-  typing = ''; setDoors(doors); panel();
+  const clothesText = () => { $('#clothes').textContent = clothesShown() ? 'הסתרת בגדים' : 'הצגת בגדים'; };
+  /* Only a picture: it is never saved, sent or priced. */
+  const setLight = (on: boolean) => {
+    const range = $<HTMLInputElement>('#dark'), room = (Object.keys(ROOMS) as (keyof typeof ROOMS)[])[+range.value];
+    $('#light').setAttribute('aria-pressed', String(on)); $('#room').hidden = !on;
+    $('#roomname').textContent = ROOMS[room].name; range.setAttribute('aria-valuetext', ROOMS[room].name);
+    if (on) $('#stage').dataset.room = room; else delete $('#stage').dataset.room;
+    view?.light(on ? room : null);
+  };
+  mount($('#stage'), { doors, swing: true, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P, clothesPref());
+  typing = ''; setDoors(doors); setLight(false); clothesText(); $('#clothes').hidden = !view; panel(); voice('#right');
+  $('#dark').addEventListener('input', () => setLight(true));
   $('#panel').addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if ('num' in t.dataset) typing = t.id; });
   $('#panel').addEventListener('focusin', (e) => {
     const at = (e.target as HTMLElement).closest('.cell'); if (!at) return;
@@ -164,11 +208,14 @@ function plan(): Handlers {
       else if (D.fix) { const [i, j] = D.fix.split(':').map(Number), { action } = P.issues[i].fixes[j]; void change(() => action); }
       else if (D.turn) view?.turn(+D.turn);
       else if (b.id === 'doors') setDoors(doors ? 0 : 1);
-      else if (b.id === 'undo' && past.length) void change(() => { const last = past.at(-1)!; past = past.slice(0, -1); const { address, floor, elevator, targetDate, budget, budgetUnknown, notes: text } = P.design; return { ...last, address, floor, elevator, targetDate, budget, budgetUnknown, notes: text }; }, '', true);
+      else if (b.id === 'clothes') { setClothes(!clothesShown(), P); clothesText(); }
+      else if (b.id === 'light') { const on = b.getAttribute('aria-pressed') !== 'true'; setLight(on); if (on) announce('להמחשה, לא כלול במחיר'); }
+      else if (b.id === 'undo' && past.length) void undoLast();
       else if (b.id === 'next') void line.then(() => { if (error) toast(error.text); else show(summary); });
     },
     change(e) {
       const t = e.target as HTMLInputElement;
+      if (t.id === 'dark') return; // the room is not part of the design
       if ('num' in t.dataset) {
         typing = '';
         const v = parseFloat(t.value.replace(',', '.'));
@@ -181,6 +228,14 @@ function plan(): Handlers {
 }
 
 /* ---------- summary ---------- */
+/** The agent filled something in while the form is open. What the customer typed stays, unless the agent changed that very field. */
+function refill(before: Design) {
+  if (!document.getElementById('measure') || JSON.stringify(before) === JSON.stringify(P.design)) return;
+  const typed = [...document.querySelectorAll<HTMLInputElement>('#app form :is(input,textarea)')].map(({ id, value, checked }) => ({ id, value, checked })), at = document.activeElement?.id, top = scrollY;
+  handlers = summary();
+  for (const { id, value, checked } of typed) if (before[id as keyof Design] === P.design[id as keyof Design]) Object.assign($(`#${id}`), { value, checked });
+  scrollTo(0, top); if (at) document.getElementById(at)?.focus({ preventScroll: true });
+}
 function summary(): Handlers {
   const d = P.design, blocks = P.issues.filter((x) => x.level === 'block');
   $('#app').innerHTML = `<div class="split"><form class="side"><h1>עוד כמה פרטים, ושולחים</h1>${dl(facts(P))}<div><span class="muted">טווח מחיר</span><div class="big" style="font-size:2.25rem">${range(P)}</div><p class="small muted">כולל מע״מ. המחיר סופי רק אחרי מדידה ואישור הנגר.</p></div>
@@ -191,22 +246,27 @@ function summary(): Handlers {
 <label class="f">מתי נוח שנבוא למדוד?<input id="measure" maxlength="1000" placeholder="למשל: ראשון או שלישי אחרי 17:00"></label>
 <label class="f">משהו שחשוב שנדע?<textarea id="notes" maxlength="1000">${esc(d.notes)}</textarea></label>
 ${issueNotes(blocks)}<div class="row"><button class="go" ${blocks.length ? 'disabled' : ''}>שליחה לנגרייה</button><button type="button" id="back">חזרה לתכנון</button></div></form><div class="stage"></div></div>`;
-  mount($('.stage'), { doors: 1, az: 0.45 }, P);
+  mount($('.stage'), { doors: 1, az: 0.45 }, P); voice('.split');
   const details = (): Action => {
     const budget = val('#budget');
     return { type: 'set', patch: { address: val('#address'), floor: val('#floor') === '' ? null : Number(val('#floor')), elevator: $<HTMLInputElement>('#elevator').checked,
       targetDate: val('#targetDate'), budget: budget === '' ? null : Math.round(Number(budget)), budgetUnknown: budget === '', notes: val('#notes') } };
   };
+  // In line with the agent's changes: each saves the whole wardrobe, so two at once would erase one another.
+  const save = () => (line = line.then(async () => { P = await api('POST', url + '/action', details()); })) as Promise<void>;
+  const settle = () => { line = line.catch(() => null); };
   return {
     async click(e) {
       if ((e.target as HTMLElement).id !== 'back') return;
-      try { P = await api('POST', url + '/action', details()); } catch (x) { toast((x as Error).message); return; }
+      const saved = save(); settle();
+      try { await saved; } catch (x) { toast((x as Error).message); return; }
       show(plan);
     },
     async submit() {
-      const button = $<HTMLButtonElement>('.go'), measure = val('#measure'); button.disabled = true;
-      try { await api('POST', url + '/action', details()); P = await api('POST', url + '/submit', { text: measure }); screen(); }
-      catch (x) { toast((x as Error).message); button.disabled = false; button.focus(); }
+      $<HTMLButtonElement>('.side .go').disabled = true;
+      const saved = save(), sent = saved.then(async () => { P = await api('POST', url + '/submit', { text: val('#measure') }); }); line = sent; settle();
+      try { await sent; screen(); }
+      catch (x) { toast((x as Error).message); const button = $<HTMLButtonElement>('.side .go'); button.disabled = false; button.focus(); }
     },
   };
 }
