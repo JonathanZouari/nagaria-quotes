@@ -76,6 +76,6 @@ test('the light follows the doors and every change', async ({ page }) => {
 for (const how of ['the computer', 'the menu']) test(`without motion, set in ${how}, everything changes at once`, async ({ page }) => {
   if (how === 'the computer') await page.emulateMedia({ reducedMotion: 'reduce' });
   await plan(page); if (how === 'the computer') { await page.waitForTimeout(800); expect(await page.evaluate(() => (window as unknown as { man: number }).man), 'the carpenter, who only stands').toBeLessThan(12); }
-  if (how === 'the menu') { await page.click('#access-open'); await page.click('#access-still'); await page.keyboard.press('Escape'); }
+  if (how === 'the menu') { await page.click('#access-open'); await page.click('#access-still'); await page.keyboard.press('Escape'); await settle(page); } // stopping the motion draws once itself
   for (const id of ['#light', '#doors', '#doors', '#light']) expect(await settle(page, () => page.click(id)), id).toBeLessThanOrEqual(2);
 });

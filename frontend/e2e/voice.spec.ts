@@ -6,7 +6,7 @@ test('planning by voice, up to the summary', async ({ page }) => {
   const ended = await open(page), log = page.locator('#talk-log'), width = page.locator('#width');
   await page.click('#talk-go'); await expect(page.locator('#talk-notice')).toContainText('OpenAI');
   await expect(page.locator('#talk-notice')).toBeFocused(); await page.click('#talk-no'); await expect(page.locator('#talk-notice')).toBeHidden();
-  await page.click('#talk-go'); await page.click('#talk-go');
+  await page.click('#talk-go'); await page.click('#talk-ok');
   await expect(page.locator('#talk-time')).toContainText('9:5'); expect((await fake(page)).sent[0].type).toBe('response.create');
 
   // The customer's words arrive after the answer has begun, and still come first.
@@ -45,7 +45,7 @@ test('planning by voice, up to the summary', async ({ page }) => {
 
 test('without a microphone, in writing; and a lost connection', async ({ page }) => {
   const ended = await open(page, { mic: false });
-  await page.click('#talk-go'); await page.click('#talk-go'); await expect(page.locator('#talk-state')).toContainText('אין גישה למיקרופון');
+  await page.click('#talk-go'); await page.click('#talk-ok'); await expect(page.locator('#talk-state')).toContainText('אין גישה למיקרופון');
   await page.fill('#talk-text', 'שלום'); await page.click('#talk-send'); await expect(page.locator('#talk-log')).toContainText('שלום');
   for (const [w, h] of [[1024, 800], [360, 780]]) { await page.setViewportSize({ width: w, height: h }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/voice-${w}.png` }); }
   await page.evaluate(() => (window as unknown as { fake: Fake }).fake.close());
@@ -54,7 +54,7 @@ test('without a microphone, in writing; and a lost connection', async ({ page })
 
 test('the last minute is announced, and the call ends on time', async ({ page }) => {
   const ended = await open(page, { seconds: 4 });
-  await page.click('#talk-go'); await page.click('#talk-go');
+  await page.click('#talk-go'); await page.click('#talk-ok');
   await expect.poll(async () => JSON.stringify((await fake(page)).sent)).toContain('נשארה דקה');
   await expect(page.locator('#talk-state')).toContainText('הזמן לשיחה נגמר', { timeout: 8000 }); expect(ended).toHaveLength(1);
   await page.click('#talk-go'); await expect(page.locator('#talk-time')).toBeVisible(); await page.click('a.logo'); await expect(page.locator('#talk')).toHaveCount(0); await expect.poll(() => ended.length).toBe(2);
@@ -71,7 +71,7 @@ test('two quick undos never bring back the default wardrobe', async ({ page }) =
 });
 
 test('she stays quiet while the customer speaks, and says when an answer failed', async ({ page }) => {
-  await open(page); await page.click('#talk-go'); await page.click('#talk-go'); await expect(page.locator('#talk-time')).toBeVisible();
+  await open(page); await page.click('#talk-go'); await page.click('#talk-ok'); await expect(page.locator('#talk-time')).toBeVisible();
   await emit(page, { type: 'response.done', response: { output: [] } }, { type: 'input_audio_buffer.speech_started' });
   const creates = async () => (await fake(page)).sent.filter((e) => e.type === 'response.create').length, before = await creates();
   await emit(page, { type: 'response.done', response: { status: 'cancelled', output: [{ id: 'f', type: 'function_call', status: 'completed', name: 'get_wardrobe', call_id: 'late', arguments: '{}' }] } });

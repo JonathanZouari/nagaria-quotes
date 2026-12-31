@@ -185,6 +185,17 @@ def test_she_names_the_parts_that_the_picture_follows():
     assert all(part in prompt for part in ("מגירות", "מדפים", "מוט תלייה", "תא"))  # the words frontend/src/mentions.ts looks for
 
 
+def test_the_customer_chooses_who_answers(api, openai):
+    noa, noam = voice.session(Design()), voice.session(Design(), "noam")
+    assert (noa["audio"]["output"]["voice"], noam["audio"]["output"]["voice"]) == ("marin", "cedar") and noa["tools"] == noam["tools"]
+    assert "אני נועם, הסוכן האוטומטי" in noam["instructions"] and "אני נועה" not in noam["instructions"]
+    for text in (noa["instructions"], noam["instructions"]):
+        assert not {"<", ">", "|"} & set(text)  # every choice of words was made
+    url = start(api)
+    assert api.post(url + "/voice", json={"sdp": SDP, "agent": "noam"}).status_code == 200
+    assert '"voice": "cedar"' in str(openai) and api.post(url + "/voice", json={"sdp": SDP, "agent": "bob"}).status_code == 422
+
+
 def test_tool_list_is_plain_json():
     specs = {t["name"]: t for t in voice.tool_specs()}
     assert specs["update_wardrobe"]["parameters"]["properties"]["width_cm"] == {"type": "number", "minimum": 0, "maximum": 100_000}

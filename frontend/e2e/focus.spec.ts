@@ -5,7 +5,7 @@ import { ask, emit, fake, open, say } from './agent';
 const spot = (page: Page, parts: string) => expect(page.locator('canvas.gl')).toHaveAttribute('data-spot', parts);
 /** Length of the line under the wardrobe, for a stage 1000 high: longer when the camera is closer. The stage itself shrinks as the conversation grows. */
 const near = (page: Page) => page.evaluate(() => { const [x1, y1, x2, y2] = document.querySelector('.dims path')!.getAttribute('d')!.match(/-?[\d.]+(?:e-?\d+)?/g)!.map(Number); return Math.hypot(x2 - x1, y2 - y1) * 1000 / document.getElementById('stage')!.clientHeight; });
-const begin = async (page: Page) => { await page.click('#talk-go'); await page.click('#talk-go'); await expect(page.locator('#talk-time')).toBeVisible(); await emit(page, { type: 'response.done', response: { output: [] } }); };
+const begin = async (page: Page) => { await page.click('#talk-go'); await page.click('#talk-ok'); await expect(page.locator('#talk-time')).toBeVisible(); await emit(page, { type: 'response.done', response: { output: [] } }); };
 const shot = async (page: Page, name: string) => { if (process.env.SHOTS) { await page.waitForTimeout(2600); await page.screenshot({ path: `${process.env.SHOTS}/focus-${name}.png` }); } };
 /** The middle cell on the screen: above the middle of the line under the wardrobe. */
 const centre = (page: Page) => page.evaluate((): [number, number] => { const s = document.getElementById('stage')!.getBoundingClientRect(), [x1, y1, x2, y2] = document.querySelector('.dims path')!.getAttribute('d')!.match(/-?[\d.]+(?:e-?\d+)?/g)!.map(Number); return [s.x + (x1 + x2) / 2, s.y + (y1 + y2) / 2 - Math.hypot(x2 - x1, y2 - y1) * 0.5]; });

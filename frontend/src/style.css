@@ -118,6 +118,7 @@ html:not([data-still]) .parts{position:absolute;width:1px;height:1px;overflow:hi
 .task details{margin-top:12px}.task summary{cursor:pointer;font-weight:600;min-height:44px;padding-top:9px}.task details p{margin-top:6px}
 @media(max-width:900px){#talk{grid-template-columns:72px minmax(0,1fr);gap:10px;padding:10px 14px}.face{width:62px;height:62px}.split>#talk{position:static;order:-1}}
 #talk.wide .body{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#talk.wide :is(#talk-state,#talk-notice,#talk-log){flex:1 0 100%}#talk.wide #talk-type{flex:1 1 18rem}
+#talk.choose{grid-template-columns:minmax(0,1fr)}#talk #talk-go,#talk #talk-noam{min-height:64px;padding:6px 18px 6px 8px;font-size:1.125rem;gap:12px}#talk .go .face{width:52px;height:52px;margin:0}#talk .go .ring{display:none}
 /* the carpenter beside the wardrobe, and the agent's words above it */
 #man{position:absolute;inset:0;pointer-events:none;direction:ltr;z-index:1}#man>*{direction:rtl}
 .man3d{position:absolute;left:0;top:0;width:66%;height:100%;pointer-events:none}
