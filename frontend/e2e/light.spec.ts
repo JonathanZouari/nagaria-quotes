@@ -27,7 +27,7 @@ async function look(page: Page) {
 }
 async function plan(page: Page) {
   await count(page); await page.goto('/#start'); await page.fill('#name', 'תאורה ' + Date.now()); await page.fill('#phone', '050-1234567'); await page.check('#ok');
-  await page.click('#begin .go'); await expect(page.locator('#width')).toHaveValue('240'); await settle(page);
+  await page.click('#begin .go'); await page.click('#noa-skip'); await expect(page.locator('#width')).toHaveValue('240'); await settle(page);
 }
 
 test('the light switch and the room slider', async ({ page }) => {

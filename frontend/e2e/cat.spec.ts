@@ -4,7 +4,7 @@ test('the cat wakes on a click and by keyboard, and hides with the clothes', asy
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/#start');
   await page.fill('#name', 'חתול ' + Date.now()); await page.fill('#phone', '050-1234567'); await page.check('#ok');
-  await page.click('#begin .go');
+  await page.click('#begin .go'); await page.click('#noa-skip');
   await expect(page.locator('#width')).toHaveValue('240', { timeout: 20_000 }); // the first 3D drawing is slow in software
   const gl = page.locator('canvas.gl'), price = page.locator('#pricebar strong');
   await expect(gl).toHaveAttribute('data-cat', /shelf|roof/);

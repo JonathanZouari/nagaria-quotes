@@ -7,7 +7,7 @@ test('the woman shows what is out of reach, raises her hand, and is never sent',
   page.on('request', (r) => sent.push(r.url() + (r.postData() ?? '')));
   await page.goto('/#start');
   await page.fill('#name', 'דמות ' + Date.now()); await page.fill('#phone', '050-1234567'); await page.check('#ok');
-  await page.click('#begin .go');
+  await page.click('#begin .go'); await page.click('#noa-skip');
   await expect(page.locator('#width')).toHaveValue('240');
   const gl = page.locator('canvas.gl'), shot = async (name: string) => { if (!SHOTS) return; await page.waitForTimeout(1500); await page.screenshot({ path: `${SHOTS}/figure-${name}.png` }); };
 

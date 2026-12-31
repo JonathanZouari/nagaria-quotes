@@ -4,7 +4,7 @@ const SHOTS = process.env.SHOTS;
 async function plan(page: Page) {
   await page.goto('/#start');
   await page.fill('#name', 'בגדים ' + Date.now()); await page.fill('#phone', '050-1234567'); await page.check('#ok');
-  await page.click('#begin .go');
+  await page.click('#begin .go'); await page.click('#noa-skip');
   await expect(page.locator('#width')).toHaveValue('240');
 }
 

@@ -13,7 +13,7 @@ test('spoken commands press the planner buttons', async ({ page }) => {
   });
   await page.goto('/#start');
   await page.fill('#name', 'פקודות ' + Date.now()); await page.fill('#phone', '050-1234567'); await page.check('#ok');
-  await page.click('#begin .go');
+  await page.click('#begin .go'); await page.click('#noa-skip');
   await expect(page.locator('#width')).toHaveValue('240', { timeout: 20_000 });
   const say = (t: string) => page.evaluate((s) => (window as any).say(s), t);
   await page.click('#commands'); await expect(page.locator('#commands')).toHaveAttribute('aria-pressed', 'true');
