@@ -18,7 +18,7 @@ git checkout dev && git pull && git checkout -b feat/<short-name>     # or fix/,
    cd backend  && .venv/Scripts/python -m pytest -q --cov=app
    cd frontend && npm run build && BASE_URL=http://localhost:5180 OWNER_PASSWORD=<from backend/.env> npm run e2e
    ```
-   Run the e2e suite in two parts (README, "Tests"); one server accepts 10 new requests an hour.
+   Run the e2e suite in three parts (README, "Tests"); one server accepts 10 new requests an hour.
    The e2e run needs the app running locally on this branch's code. Never run it against production: it adds requests.
 2. **Security review.** Run the `security-review` skill on the branch. Fix what it finds, then repeat step 1.
    Before the commit the skill sees an empty diff, because it compares commits. Stage the changes and have it review `git diff --cached`. An empty diff is not a passed review.

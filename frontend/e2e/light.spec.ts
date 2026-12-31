@@ -60,8 +60,9 @@ test('the light follows the doors and every change', async ({ page }) => {
   expect((await look(page)).light).toBeCloseTo(shut.light, 0);
   expect(await settle(page, () => page.click('#doors'))).toBeGreaterThan(5); // in steps, not at once
   expect((await look(page)).light).toBeCloseTo(open.light, 0);
-  const box = (await page.locator('canvas.gl').boundingBox())!; // a click still picks a cell, past the open doors
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await expect(page.locator('#cell1')).toHaveClass(/on/);
+  const box = (await page.locator('canvas.gl').boundingBox())!; // a click still picks a cell; what it lands on is an open door that turned to glass, so it closes, and a second click brings it back
+  const middle = () => page.mouse.click(box.x + box.width / 2, box.y + box.height / 2), parts = page.locator('canvas.gl'), all = (await parts.getAttribute('data-open'))!;
+  await middle(); await expect(page.locator('#cell1')).toHaveClass(/on/); await expect(parts).not.toHaveAttribute('data-open', all); await settle(page); await middle(); await expect(parts).toHaveAttribute('data-open', all);
   await settle(page); // the click itself redraws once
   const before = await drawn(page); await page.waitForTimeout(1000); expect(await drawn(page), 'drawn while nothing moves').toBe(before);
   await page.click('[data-step="shelves1:1"]'); await expect(page.locator('#shelves1')).toHaveValue('6'); await settle(page);

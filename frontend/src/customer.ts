@@ -1,16 +1,18 @@
-import { api, type Action, type CustomerProject, type Design } from './api';
+import { api, type Action, type CustomerProject, type Design, type Geometry } from './api';
 import { isStill } from './access';
 import { PRIVACY } from './home';
 import { $, announce, arrive, clothesPref, clothesShown, cm, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, setClothes, toast, val, view, type Handlers } from './ui';
+import { play, setSound, soundOn } from './sounds.js';
+import { anyOpen, cellOf, closed, doorsOf, fit, isOpen, openAll, toggle } from './touch.js';
 import { ROOMS, TONES } from './view3d.js';
-import { mountVoice, stopVoice, tellVoice } from './voice';
+import { inCall, mountVoice, stopVoice, tellVoice } from './voice';
 
-let P: CustomerProject, url = '', past: Design[] = [], cell = 0, doors = 0, error: { id: string; text: string; value: string } | null = null, hot = '', hotTimer = 0;
+let P: CustomerProject, url = '', past: Design[] = [], cell = 0, opened: ReturnType<typeof closed>, shape: Geometry, error: { id: string; text: string; value: string } | null = null, hot = '', hotTimer = 0;
 
 export async function customer(token: string): Promise<Handlers> {
   const current = samePage(), path = '/p/' + token, loaded = await api<CustomerProject>('GET', path);
   if (!current()) return {};
-  url = path; P = loaded; past = []; cell = 0; doors = 0; error = null; typing = ''; handlers = none;
+  url = path; P = loaded; past = []; cell = 0; shape = P.geometry; opened = openAll(shape); error = null; typing = ''; handlers = none;
   return screen();
 }
 const none: Handlers = {};
@@ -139,6 +141,26 @@ function numberAction(id: string, v: number): Action {
 }
 function mark(id: string) { if (!isNum(id)) return; hot = id; clearTimeout(hotTimer); hotTimer = window.setTimeout(() => { hot = ''; draw(P); }, 1500); }
 
+/* ---------- doors and drawers: only a way to look, never saved ---------- */
+const TOUCHED = 'nagaria-touch';
+const knowsTouch = () => { try { return localStorage.getItem(TOUCHED) !== null; } catch { return false; } };
+function partName(part: string): string {
+  const [i, j] = part.slice(1).split('-').map(Number), g = P.geometry;
+  if (part[0] === 'w') return `מגירה ${j + 1}${j || g.sections[i].drawersAt.length < 2 ? '' : ' (התחתונה)'}`;
+  if (g.slidingDepth) return `דלת הזזה ${i + 1}${i ? '' : ' (מימין)'}`;
+  const all = doorsOf(g, cellOf(g, i)), at = all.indexOf(i);
+  return all.length === 1 ? 'דלת' : all.length === 2 ? ['דלת ימנית', 'דלת שמאלית'][at] : `דלת ${at + 1}`;
+}
+const partButtons = (parts: string[]) => (view && parts.length ? `<div class="row opens">${parts.map((p) => `<button type="button" data-open="${p}">${isOpen(opened, p) ? 'סגירת' : 'פתיחת'} ${partName(p)}</button>`).join('')}</div>` : '');
+function showOpen() { view?.open(opened, P.design.softClose); $('#doors').textContent = anyOpen(opened) ? 'עם דלתות' : 'הצגת הפנים'; }
+const sound = (what: 'door' | 'drawer', open: boolean) => { if (!inCall()) play(what, open, P.design.softClose); };
+function touch(part: string) {
+  const { state, opened: open, first } = toggle(opened, part, P.geometry), door = part[0] === 'd', where = door && P.geometry.slidingDepth ? '' : `תא ${(door ? cellOf(P.geometry, +part.slice(1)) : +part.slice(1).split('-')[0]) + 1}, `;
+  opened = state; showOpen(); sound(door ? 'door' : 'drawer', open);
+  announce(`${where}${partName(part)}: ${open ? 'נפתחה' : 'נסגרה'}.${first === 'doors' ? ' הדלתות שלפניה נפתחו קודם.' : first ? ' המגירות שמאחוריה נסגרו קודם.' : ''}`);
+  $('#touch').hidden = true; try { localStorage.setItem(TOUCHED, '1'); } catch { /* explained again next time */ }
+}
+
 /* The panel is rebuilt after every answer, but never under a finger or over a half-typed number. */
 let typing = '', held = false, waitingToDraw = false;
 addEventListener('pointerdown', () => { held = true; }, true);
@@ -149,15 +171,16 @@ function panel() {
   const undo = $<HTMLButtonElement>('#undo'); $('#pricebar strong').innerHTML = range(P);
   if (!past.length && document.activeElement === undo) $('#doors').focus(); // a disabled button drops the keyboard
   undo.disabled = !past.length;
+  opened = fit(opened, shape, P.geometry); shape = P.geometry; showOpen();
   draw(P);
   waitingToDraw = held || typing !== '';
   if (waitingToDraw) return;
-  const d = P.design, focused = document.activeElement as HTMLElement | null, p = $('#panel'), had = p.contains(focused), key = ['step', 'set', 'tone'].find((k) => focused?.dataset[k]), id = focused?.id, top = p.scrollTop;
+  const d = P.design, focused = document.activeElement as HTMLElement | null, p = $('#panel'), had = p.contains(focused), key = ['step', 'set', 'tone', 'open'].find((k) => focused?.dataset[k]), id = focused?.id, top = p.scrollTop;
   p.innerHTML = `<section><h2 class="h3">מידות</h2>${Object.entries(NUMS).map(([k, t]) => num(k, t, cm(d[k as keyof typeof NUMS]), 'ס״מ, משוערת')).join('')}${notes(/^(tall|hang)$/)}</section>
-<section><h2 class="h3">דלתות</h2>${seg('doors', 'דלתות', DOORS)}${notes(/^sliding$/)}</section>
+<section><h2 class="h3">דלתות</h2>${seg('doors', 'דלתות', DOORS)}${P.geometry.slidingDepth ? partButtons(Array.from({ length: P.geometry.doorCount }, (_, i) => `d${i}`)) : ''}${notes(/^sliding$/)}</section>
 <section><h2 class="h3">חומר וגוון</h2><div class="tiles" role="group" aria-label="גוון">${Object.entries(TONES).map(([k, t]) => `<button type="button" data-tone="${k}" aria-pressed="${d.tone === k}"><i aria-hidden="true" style="background:repeating-linear-gradient(91deg,#0000 0 7px,#00000012 7px 9px,#0000 9px 16px),${t.c}">${d.tone === k ? '✓' : ''}</i>${t.name}</button>`).join('')}</div><b>סוג הלוח</b>${seg('material', 'סוג הלוח', MATERIALS)}<b>חזית</b>${seg('finish', 'חזית', FINISHES)}</section>
 <section><h2 class="h3">חלוקה פנימית</h2>${num('count', 'תאים', d.sections.length)}${notes(/^(span|narrow|full)/)}
-${d.sections.map((s, i) => `<div class="cell${cell === i ? ' on' : ''}" id="cell${i}" role="group" aria-labelledby="cellname${i}"><b id="cellname${i}">תא ${i + 1}${i ? '' : ' (מימין)'}</b><label class="chk"><input type="checkbox" id="rod${i}" ${s.rod ? 'checked' : ''}>תלייה</label>${num('shelves' + i, 'מדפים', s.shelves)}${num('drawers' + i, 'מגירות', s.drawers)}</div>`).join('')}</section>
+${d.sections.map((s, i) => `<div class="cell${cell === i ? ' on' : ''}" id="cell${i}" role="group" aria-labelledby="cellname${i}"><b id="cellname${i}">תא ${i + 1}${i ? '' : ' (מימין)'}</b><label class="chk"><input type="checkbox" id="rod${i}" ${s.rod ? 'checked' : ''}>תלייה</label>${num('shelves' + i, 'מדפים', s.shelves)}${num('drawers' + i, 'מגירות', s.drawers)}${partButtons([...(P.geometry.slidingDepth ? [] : doorsOf(P.geometry, i).map((k) => 'd' + k)), ...P.geometry.sections[i].drawersAt.map((_, j) => `w${i}-${j}`)])}</div>`).join('')}</section>
 <section style="border:0"><h2 class="h3">פרזול</h2><label class="chk"><input type="checkbox" id="softClose" ${d.softClose ? 'checked' : ''}>טריקה שקטה לדלתות ולמגירות</label><label class="chk"><input type="checkbox" id="thickShelves" ${d.thickShelves ? 'checked' : ''}>מדפים מחוזקים</label></section>`;
   p.scrollTop = top;
   // The button that was pressed is a new element now. One that is gone, such as a fix that worked, hands over to the panel.
@@ -178,8 +201,10 @@ function dims(project: (x: number, y: number, z: number) => [number, number]) {
   }).join('');
 }
 function plan(): Handlers {
-  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
-  const setDoors = (v: number) => { doors = v; view?.doors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
+  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><button type="button" id="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg>צלילים</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="undo" class="undo">ביטול פעולה</button></div><p id="touch">לחצו על דלת או מגירה כדי לפתוח ולסגור</p></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
+  /** Everything at once. The buttons in the panel say what each part would do, so it is drawn again. */
+  const arrange = (open: boolean) => { opened = open ? openAll(P.geometry) : closed(P.geometry); panel(); };
+  const soundButton = () => $('#sound').setAttribute('aria-pressed', String(soundOn()));
   const clothesText = () => { $('#clothes').textContent = clothesShown() ? 'הסתרת בגדים' : 'הצגת בגדים'; };
   /* Only a picture: it is never saved, sent or priced. */
   const setLight = (on: boolean) => {
@@ -189,8 +214,8 @@ function plan(): Handlers {
     if (on) $('#stage').dataset.room = room; else delete $('#stage').dataset.room;
     view?.light(on ? room : null);
   };
-  mount($('#stage'), { doors, swing: true, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P, clothesPref());
-  typing = ''; setDoors(doors); setLight(false); clothesText(); $('#clothes').hidden = !view; panel(); voice('#right');
+  mount($('#stage'), { open: opened, swing: true, az: 0.5, zoom: true, after: dims, pick: (i: number, part: string) => { cell = i; if (part) touch(part); panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P, clothesPref());
+  typing = ''; setLight(false); clothesText(); soundButton(); $('#touch').hidden = !view || knowsTouch(); $('#clothes').hidden = !view; panel(); voice('#right');
   $('#dark').addEventListener('input', () => setLight(true));
   $('#panel').addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if ('num' in t.dataset) typing = t.id; });
   $('#panel').addEventListener('focusin', (e) => {
@@ -203,11 +228,13 @@ function plan(): Handlers {
       const b = (e.target as HTMLElement).closest('button'); if (!b) return;
       const D = b.dataset;
       if (D.step) { const [id, s] = D.step.split(':'); mark(id); void change(() => numberAction(id, valueOf(id, P.design) + Number(s)), id); }
-      else if (D.set) { const [k, v] = D.set.split(':'); if (k === 'doors') setDoors(1); void change(() => ({ type: 'set', patch: { [k]: v } })); }
-      else if (D.tone) { setDoors(1); void change(() => ({ type: 'set', patch: { tone: D.tone! } })); }
+      else if (D.set) { const [k, v] = D.set.split(':'); if (k === 'doors') arrange(false); void change(() => ({ type: 'set', patch: { [k]: v } })); }
+      else if (D.open) { touch(D.open); panel(); }
+      else if (D.tone) { arrange(false); void change(() => ({ type: 'set', patch: { tone: D.tone! } })); }
       else if (D.fix) { const [i, j] = D.fix.split(':').map(Number), { action } = P.issues[i].fixes[j]; void change(() => action); }
       else if (D.turn) view?.turn(+D.turn);
-      else if (b.id === 'doors') setDoors(doors ? 0 : 1);
+      else if (b.id === 'doors') { const open = !anyOpen(opened); arrange(open); sound('door', open); announce(open ? 'הדלתות נפתחו.' : 'הכול נסגר.'); }
+      else if (b.id === 'sound') { setSound(!soundOn()); soundButton(); sound('drawer', false); }
       else if (b.id === 'clothes') { setClothes(!clothesShown(), P); clothesText(); }
       else if (b.id === 'light') { const on = b.getAttribute('aria-pressed') !== 'true'; setLight(on); if (on) announce('להמחשה, לא כלול במחיר'); }
       else if (b.id === 'undo' && past.length) void undoLast();
