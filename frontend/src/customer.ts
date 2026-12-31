@@ -165,6 +165,7 @@ ${d.sections.map((s, i) => `<div class="cell${cell === i ? ' on' : ''}" id="cell
 }
 function dims(project: (x: number, y: number, z: number) => [number, number]) {
   const svg = document.querySelector('.dims'), i = view?.info; if (!svg || !i) return;
+  if (view!.standing) { svg.innerHTML = ''; return; } // the lines are around the wardrobe, out of sight from here
   const { W, H, D } = i, z = D / 2, o = 0.14, d = P.design;
   const lines: [string, [number, number, number], [number, number, number], string][] = [
     ['width', [-W / 2, -H / 2 - o, z], [W / 2, -H / 2 - o, z], cm(d.width)],
@@ -178,8 +179,15 @@ function dims(project: (x: number, y: number, z: number) => [number, number]) {
   }).join('');
 }
 function plan(): Handlers {
-  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
+  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="inside">תצוגת פנים</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="undo" class="undo">ביטול פעולה</button></div><div id="look" role="group" aria-label="הזזת המבט" hidden><button type="button" data-look="0,1" class="up" aria-label="להסתכל למעלה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button type="button" data-look="1,0" class="left" aria-label="להסתכל שמאלה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button type="button" data-look="0,-1" class="down" aria-label="להסתכל למטה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button><button type="button" data-look="-1,0" class="right" aria-label="להסתכל ימינה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
   const setDoors = (v: number) => { doors = v; view?.doors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
+  /* The wardrobe as a person in front of it sees it. */
+  const stand = (on: boolean) => {
+    view!.stand(on); if (on) setDoors(0); draw(P);
+    $('#inside').textContent = on ? 'יציאה מתצוגת פנים' : 'תצוגת פנים'; document.querySelectorAll<HTMLElement>('[data-turn]').forEach((b) => { b.hidden = on; }); $('#look').hidden = !on;
+    if (!on) { $('#inside').focus(); return; }
+    $('.gl').focus({ preventScroll: true }); toast('אתם עומדים מטר מהארון. החצים מזיזים את המבט, ואפשר גם לגרור. Esc ליציאה.');
+  };
   const clothesText = () => { $('#clothes').textContent = clothesShown() ? 'הסתרת בגדים' : 'הצגת בגדים'; };
   /* Only a picture: it is never saved, sent or priced. */
   const setLight = (on: boolean) => {
@@ -190,7 +198,8 @@ function plan(): Handlers {
     view?.light(on ? room : null);
   };
   mount($('#stage'), { doors, swing: true, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P, clothesPref());
-  typing = ''; setDoors(doors); setLight(false); clothesText(); $('#clothes').hidden = !view; panel(); voice('#right');
+  typing = ''; setDoors(doors); setLight(false); clothesText(); $('#clothes').hidden = $('#inside').hidden = !view; panel(); voice('#right');
+  $('#stage').addEventListener('keydown', (e) => { if (e.key === 'Escape' && view?.standing) stand(false); });
   $('#dark').addEventListener('input', () => setLight(true));
   $('#panel').addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if ('num' in t.dataset) typing = t.id; });
   $('#panel').addEventListener('focusin', (e) => {
@@ -206,7 +215,9 @@ function plan(): Handlers {
       else if (D.set) { const [k, v] = D.set.split(':'); if (k === 'doors') setDoors(1); void change(() => ({ type: 'set', patch: { [k]: v } })); }
       else if (D.tone) { setDoors(1); void change(() => ({ type: 'set', patch: { tone: D.tone! } })); }
       else if (D.fix) { const [i, j] = D.fix.split(':').map(Number), { action } = P.issues[i].fixes[j]; void change(() => action); }
+      else if (D.look) { const [across, up] = D.look.split(',').map(Number); view?.look(across * 0.3, up * 0.3); }
       else if (D.turn) view?.turn(+D.turn);
+      else if (b.id === 'inside') stand(!view!.standing);
       else if (b.id === 'doors') setDoors(doors ? 0 : 1);
       else if (b.id === 'clothes') { setClothes(!clothesShown(), P); clothesText(); }
       else if (b.id === 'light') { const on = b.getAttribute('aria-pressed') !== 'true'; setLight(on); if (on) announce('להמחשה, לא כלול במחיר'); }
