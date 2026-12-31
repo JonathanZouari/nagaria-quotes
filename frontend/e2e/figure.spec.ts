@@ -16,6 +16,13 @@ test('the woman shows what is out of reach, raises her hand, and is never sent',
   await expect(page.locator('.dims .high').first()).toBeVisible();
   await shot('down');
 
+  // The buttons sit beside the picture, so no turn of the wardrobe can put it under them.
+  const apart = () => page.evaluate(() => {
+    const a = document.querySelector('.tools')!.getBoundingClientRect(), b = document.querySelector('#stage canvas.gl')!.getBoundingClientRect();
+    return a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
+  });
+  expect(await apart()).toBe(true);
+
   await page.click('#hand');
   await expect(gl).toHaveAttribute('data-person', '1.7 up');
   await shot('up');
@@ -41,6 +48,7 @@ test('the woman shows what is out of reach, raises her hand, and is never sent',
   await page.click('#woman');
   await page.setViewportSize({ width: 390, height: 800 });
   await shot('phone');
+  expect(await apart()).toBe(true);
   await page.click('#next');
   await expect(page.locator('.split .stage canvas.gl')).not.toHaveAttribute('data-person', /./);
   expect(sent.filter((s) => /"(cm|person|tall)"|[?&](cm|tall)=/.test(s))).toEqual([]);
