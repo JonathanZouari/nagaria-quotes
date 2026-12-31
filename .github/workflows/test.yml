@@ -32,7 +32,7 @@ jobs:
       matrix: # two parts, because one server accepts 10 new requests an hour
         tests: [voice clothes board, access catalog flow light]
     env:
-      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55422/postgres?options=-crole%3Dnagaria_dev%20-csearch_path%3Ddev
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:15422/postgres?options=-crole%3Dnagaria_dev%20-csearch_path%3Ddev
       OWNER_PASSWORD: only-for-this-run
       SESSION_SECRET: only-for-this-run
       INSECURE_COOKIE: '1'
