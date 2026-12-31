@@ -108,6 +108,9 @@ let shelf = null;
 const lastShelf = () => { try { return localStorage.getItem(SHELF); } catch { return shelf; } };
 const keepShelf = (id) => { shelf = id; try { localStorage.setItem(SHELF, id); } catch { /* storage blocked: remembered for this visit */ } };
 
+/* Where the eyes of a person 1.70 m tall are, a metre in front of the wardrobe, and how far down they look at first. */
+export function eyeOf({ H, D }) { const up = 1.6, away = 1; return { y: up - H / 2, z: D / 2 + away, pitch: Math.atan((Math.min(1.5, H * 0.7) - up) / away) }; }
+
 export function createView() {
   let R; try { R = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch { return null; }
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
@@ -119,7 +122,7 @@ export function createView() {
   const floor = new T.Mesh(new T.PlaneGeometry(40, 40), new T.ShadowMaterial({ opacity: 0.2 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   scene.add(hemi, sun, fill, floor);
   const dark = new T.MeshStandardMaterial({ color: '#2b2a26', roughness: 0.45, metalness: 0.4 });
-  let group = null, info = null, key = '', host = null, mode = {}, dirty = true, az = 0.5, azT = 0.5, zoom = 1, zoomT = 1, s = 0, sT = 0, door = 1, doorT = 1, lit = 0, litT = 0, left = 1, leftT = 1, glow = null, clothing = [];
+  let group = null, info = null, key = '', host = null, mode = {}, dirty = true, az = 0.5, azT = 0.5, zoom = 1, zoomT = 1, s = 0, sT = 0, door = 1, doorT = 1, lit = 0, litT = 0, left = 1, leftT = 1, glow = null, clothing = [], walk = 0, walkT = 0, yaw = 0, yawT = 0, pitch = 0, pitchT = 0;
   let cat = null, spot = null, dressed = false, wokeAt = null;
   const warm = new T.Color(WARM), hot = warm.clone().lerp(new T.Color('#fff'), 0.55), off = new T.Color('#6f6d66'), oak = new T.Color(TONES.oak.c), ginger = new T.Color('#e2873a'), onWood = new T.Color();
   const calm = () => document.documentElement.hasAttribute('data-still');
@@ -168,7 +171,7 @@ export function createView() {
   }
   const catAwaits = () => !!spot && door < 0.5;
   function wake() { if (wokeAt !== null) return; wokeAt = last; el.dataset.awake = '1'; mode.cat(); }
-  const swings = () => !!mode.swing && !info.G.slidingDepth;
+  const swings = () => !!mode.swing && !info.G.slidingDepth && !walkT; // whoever stands inside would have a swung door in the face, so there doors fade
   /* Turns a door on its outer front edge, on the side away from the handle, and returns how solid it is drawn.
      Neighbours share a hinge line, so only the two end doors may pass a right angle. A door that would stand
      between the camera and the shelves turns to glass. */
@@ -206,27 +209,34 @@ export function createView() {
     if (!w || !h) return; seen = [w, h];
     if (el.width !== Math.floor(w * pr) || el.height !== Math.floor(h * pr)) { R.setPixelRatio(pr); R.setSize(w, h, false); }
     pose(); cam.aspect = w / h;
-    const a = mode.hero ? -(56 - 34 * s) * Math.PI / 180 : -az, tan = Math.tan(cam.fov * Math.PI / 360), side = mode.hero && w > 900 ? 0.19 : 0;
+    const a = mode.hero ? -(56 - 34 * s) * Math.PI / 180 : -az, tan = Math.tan(28 * Math.PI / 360), side = mode.hero && w > 900 ? 0.19 : 0;
     const out = swings() ? (1 - door) * info.W / info.G.doorCount : 0; // open doors need room, to the sides and in front
     const need = Math.max(info.H / 2, ((info.W + out * 0.8) * Math.cos(a) + info.D * Math.abs(Math.sin(a))) / 2 / (cam.aspect * (1 - side * 1.4)));
     const wide = ease(clamp(1.35 - Math.abs(s - 0.5) / 0.32));
     const dist = (mode.hero ? 1.6 + 0.62 * wide : 1.3) * need / tan / zoom + info.D / 2 + out * 1.2;
     cam.position.set(Math.sin(a) * dist, dist * (mode.hero ? 0.3 : 0.13), Math.cos(a) * dist);
     cam.lookAt(0, mode.hero ? -0.1 - 0.08 * wide : -0.06 * info.H, mode.hero ? 0.55 * ease(clamp(1 - Math.abs(s - 0.52) / 0.42)) : 0);
-    side ? cam.setViewOffset(w, h, side * w, 0, w, h) : cam.clearViewOffset(); cam.updateProjectionMatrix();
+    side ? cam.setViewOffset(w, h, side * w, 0, w, h) : cam.clearViewOffset();
+    cam.fov = 28;
+    if (walk) { // the walk from the view outside to the person's eyes
+      const eye = eyeOf(info), k = ease(walk);
+      cam.position.lerp(v3.set(0, eye.y, eye.z), k); cam.quaternion.slerp(turned.setFromEuler(new T.Euler(pitch, yaw, 0, 'YXZ')), k); cam.fov += (72 - 28) * k;
+    }
+    cam.updateProjectionMatrix();
     R.render(scene, cam);
   }
-  const v3 = new T.Vector3();
+  const v3 = new T.Vector3(), turned = new T.Quaternion();
+  const look = (across, up) => { yawT = Math.max(-1.5, Math.min(1.5, yawT + across)); pitchT = Math.max(-1.4, Math.min(1.4, pitchT + up)); };
   const project = (x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * seen[0], (1 - v3.y) / 2 * seen[1]]; };
   const near = (a, b) => Math.abs(a - b) < 0.0005;
   let last = 0, blinked = false;
   (function loop(now = 0) {
     // Doors and light go by the clock, so a slow computer shows fewer steps and not a slower door.
-    const pace = (perSecond) => 1 - Math.exp(-perSecond * Math.min(0.25, (now - last) / 1000)), doorPace = pace(mode.swing ? 5 : 9), lightPace = pace(6); last = now;
+    const pace = (perSecond) => 1 - Math.exp(-perSecond * Math.min(0.25, (now - last) / 1000)), doorPace = pace(mode.swing ? 5 : 9), lightPace = pace(6), walkPace = pace(5); last = now;
     requestAnimationFrame(loop); if (!host || !host.isConnected || !info) return;
     if (mode.scroll) sT = mode.scroll();
     const still = calm(), step = (v, t, k = 0.14) => (v === t ? t : (dirty = true, still || near(v, t) ? t : v + (t - v) * k));
-    az = step(az, azT); zoom = step(zoom, zoomT); door = step(door, doorT, doorPace); lit = step(lit, litT, lightPace); left = step(left, leftT, lightPace); s = step(s, sT);
+    az = step(az, azT); zoom = step(zoom, zoomT); door = step(door, doorT, doorPace); lit = step(lit, litT, lightPace); left = step(left, leftT, lightPace); s = step(s, sT); walk = step(walk, walkT, walkPace); yaw = step(yaw, yawT); pitch = step(pitch, pitchT);
     if (wokeAt !== null) {
       const eye = cat.pose((now - wokeAt) / 1000 + 0.001, still);
       if (!still || !eye || !blinked) dirty = true; // without motion only the eye changes, once each way
@@ -234,9 +244,9 @@ export function createView() {
     }
     if (dirty) { dirty = false; render(); mode.after?.(project); }
   })();
-  let drag = null, moved = 0;
-  el.addEventListener('pointerdown', (e) => { if (mode.hero) return; drag = e.clientX; moved = 0; el.setPointerCapture(e.pointerId); });
-  el.addEventListener('pointermove', (e) => { if (drag === null) return; const dx = e.clientX - drag; moved += Math.abs(dx); drag = e.clientX; azT = Math.max(-1.05, Math.min(1.05, azT + dx * 0.006)); });
+  let drag = null, dragY = 0, moved = 0;
+  el.addEventListener('pointerdown', (e) => { if (mode.hero) return; drag = e.clientX; dragY = e.clientY; moved = 0; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', (e) => { if (drag === null) return; const dx = e.clientX - drag, dy = e.clientY - dragY; moved += Math.abs(dx) + (walkT ? Math.abs(dy) : 0); drag = e.clientX; dragY = e.clientY; if (walkT) look(dx * 0.004, dy * 0.004); else azT = Math.max(-1.05, Math.min(1.05, azT + dx * 0.006)); });
   el.addEventListener('pointerup', (e) => {
     drag = null; if (moved > 5 || !mode.pick) return;
     const r = el.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam);
@@ -246,16 +256,23 @@ export function createView() {
     const paw = catAwaits() && ray.intersectObject(cat.group, true)[0]; if (paw && (!hit || paw.distance < hit.distance)) return wake();
     if (hit) mode.pick(Math.max(0, Math.min(info.count - 1, Math.floor((info.W / 2 - hit.point.x) / (info.sw + info.b)))));
   });
-  el.addEventListener('wheel', (e) => { if (!mode.zoom) return; e.preventDefault(); zoomT = Math.max(0.8, Math.min(2.2, zoomT * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
-  el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && catAwaits()) { e.preventDefault(); wake(); }
+  el.addEventListener('wheel', (e) => { if (!mode.zoom || walkT) return; e.preventDefault(); zoomT = Math.max(0.8, Math.min(2.2, zoomT * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
+  el.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && catAwaits()) { e.preventDefault(); wake(); }
+    const turn = walkT && { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, 0.15], ArrowDown: [0, -0.15] }[e.key]; if (turn) { e.preventDefault(); look(...turn); return; }
     const q = { ArrowLeft: 0.15, ArrowRight: -0.15 }[e.key]; if (q && !mode.hero) { e.preventDefault(); azT = Math.max(-1.05, Math.min(1.05, azT + q)); }
-    const z = { '+': 1.1, '=': 1.1, '-': 0.9 }[e.key]; if (z && mode.zoom) zoomT = Math.max(0.8, Math.min(2.2, zoomT * z)); });
+    const z = { '+': 1.1, '=': 1.1, '-': 0.9 }[e.key]; if (z && mode.zoom && !walkT) zoomT = Math.max(0.8, Math.min(2.2, zoomT * z)); });
   const ro = new ResizeObserver(() => { dirty = true; });
   return {
-    mount(h, m) { if (host) ro.unobserve(host); host = h; mode = m; h.prepend(el); ro.observe(h); el.style.pointerEvents = m.hero ? 'none' : ''; el.tabIndex = m.hero ? -1 : 0; azT = az = m.az ?? 0.5; zoomT = zoom = 1; doorT = door = m.doors ?? 1; litT = lit = 0; leftT = left = 1; spot = wokeAt = null; dressed = false; dirty = true; },
+    mount(h, m) { if (host) ro.unobserve(host); host = h; mode = m; h.prepend(el); ro.observe(h); el.style.pointerEvents = m.hero ? 'none' : ''; el.tabIndex = m.hero ? -1 : 0; azT = az = m.az ?? 0.5; zoomT = zoom = 1; doorT = door = m.doors ?? 1; litT = lit = 0; leftT = left = 1; walkT = walk = 0; spot = wokeAt = null; dressed = false; el.style.touchAction = ''; dirty = true; },
     update(G, tone, clothes, label) { build(G, tone, clothes); settle(G, clothes); el.setAttribute('aria-label', label + (spot ? ' על אחד המדפים ישן חתול ג׳ינג׳י. כשרואים את הפנים, Enter מעיר אותו.' : '')); dirty = true; },
-    /** Draws the whole wardrobe once at w by h pixels and hands it to `use` at once. The next frame is back at the screen's size. */
-    picture(w, h, use) { const z = zoom; zoom = 1; render(w, h, 1); zoom = z; dirty = true; use(el, project); },
+    /** Draws the whole wardrobe from outside, once, at w by h pixels, and hands it to `use` at once. The next frame is back at the screen's size and place. */
+    picture(w, h, use) {
+      const was = [zoom, walk, walkT]; zoom = 1; walk = walkT = 0;
+      render(w, h, 1); [zoom, walk, walkT] = was; dirty = true; use(el, project);
+    },
+    /** Stands in front of the wardrobe to look around, or goes back out. */
+    stand(on) { walkT = on ? 1 : 0; el.style.touchAction = on ? 'none' : ''; if (on) { yawT = yaw = 0; pitchT = pitch = eyeOf(info).pitch; } dirty = true; }, get standing() { return walkT === 1; }, look,
     turn(a) { azT = a; }, doors(v) { doorT = v; },
     /** Shelf lighting in one of ROOMS, or null for daylight. */
     light(room) { litT = room ? 1 : 0; leftT = room ? ROOMS[room].left : 1; }, get info() { return info; }, get scroll() { return s; } };

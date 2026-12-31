@@ -13,7 +13,7 @@ async function save(page: Page) {
     const at = (u: number, v: number) => [...x.getImageData(u * i.width, v * i.height, 1, 1).data];
     return { width: i.width, height: i.height, corner: at(0.02, 0.4), middle: at(0.5, 0.45) };
   }, png.toString('base64'));
-  return { name: file.suggestedFilename(), ...look, said: await page.evaluate(() => (window as unknown as { said: string[] }).said) };
+  return { png: png.toString('base64'), name: file.suggestedFilename(), ...look, said: await page.evaluate(() => (window as unknown as { said: string[] }).said) };
 }
 
 test('the picture downloads in high quality, with the sizes and the price', async ({ page }) => {
@@ -34,6 +34,8 @@ test('the picture downloads in high quality, with the sizes and the price', asyn
   await expect(page.locator('#live')).toHaveText(/התמונה/);
   await expect.poll(size).toEqual(before); // the screen goes back to its own size
 
+  await page.click('#inside'); await page.waitForTimeout(1500); // whoever stands in front of the wardrobe still gets all of it, from outside
+  expect((await save(page)).png === plan.png).toBe(true); await expect(page.locator('#inside')).toHaveText('יציאה מתצוגת פנים');
   await page.click('#next'); await expect(page.locator('#address')).toBeVisible(); await page.fill('#address', 'הרצל 12');
   const summary = await save(page);
   expect([summary.width, summary.height]).toEqual([3200, 2400]); expect(summary.said).toEqual(expect.arrayContaining(['241', price]));
