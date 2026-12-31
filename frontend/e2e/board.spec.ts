@@ -41,6 +41,8 @@ test('dragging follows the rules', async ({ page }) => {
   const { token } = await (await page.request.post('/api/projects', { data: { name, phone: '050-1234567', consent: true } })).json();
   await page.request.post(`/api/p/${token}/action`, { data: { type: 'set', patch: { address: 'הרצל 1', floor: 2, targetDate: 'מרץ', budgetUnknown: true } } });
   expect((await page.request.post(`/api/p/${token}/submit`, { data: { text: '' } })).ok()).toBeTruthy();
+  // Only this request: requests left by earlier runs make the columns taller than the screen, and the drop misses.
+  await page.route('**/api/admin/projects', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, json: (await r.json()).filter((p: { name: string }) => p.name === name) }); });
   await page.goto('/admin/board');
   const drag = (to: string) => card(page, name).dragTo(column(page, to));
 
