@@ -43,6 +43,7 @@ export const facts = ({ design: d, geometry: g }: Drawing): [string, string][] =
 ];
 export const dl = (rows: [string, string][]) => `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
 export const range = (d: Pick<Drawing, 'range'>) => (d.range ? `<span class="nb">${d.range.low.toLocaleString('he-IL')} עד ${d.range.high.toLocaleString('he-IL')} ₪</span>` : 'הנגר ייתן מחיר לארון הזה');
+export const rangeText = (d: Pick<Drawing, 'range'>) => Object.assign(document.createElement('span'), { innerHTML: range(d) }).textContent!;
 export const issueNotes = (issues: Issue[]) => issues.map((x) => `<p class="note ${x.level}">${esc(x.message)}</p>`).join('');
 
 export const view = createView();

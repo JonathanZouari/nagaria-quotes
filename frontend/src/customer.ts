@@ -1,7 +1,8 @@
 import { api, type Action, type CustomerProject, type Design } from './api';
 import { isStill } from './access';
 import { PRIVACY } from './home';
-import { $, announce, arrive, clothesPref, clothesShown, cm, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, setClothes, toast, val, view, type Handlers } from './ui';
+import { savePicture, sizeLines } from './picture';
+import { $, announce, arrive, clothesPref, clothesShown, cm, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, rangeText, samePage, setClothes, toast, val, view, type Handlers } from './ui';
 import { ROOMS, TONES } from './view3d.js';
 import { mountVoice, stopVoice, tellVoice } from './voice';
 
@@ -42,6 +43,14 @@ function consent(): Handlers {
   return { submit: () => void send('/consent', {}) };
 }
 
+/** After every change that is on its way, so the picture never shows an old size or price. */
+async function keepPicture() {
+  const button = $<HTMLButtonElement>('#save'), current = samePage(); button.setAttribute('aria-disabled', 'true');
+  try { await line.catch(() => null); if (!current() || !button.isConnected) return; await savePicture(P, $('.stage')); toast('התמונה יורדת. תמצאו אותה בהורדות.'); }
+  catch { toast('לא הצלחנו ליצור את התמונה. נסו שוב.'); }
+  finally { button.removeAttribute('aria-disabled'); }
+}
+
 /* ---------- plan ---------- */
 const NUMS = { width: 'רוחב', height: 'גובה', depth: 'עומק' } as const;
 const isNum = (id: string): id is keyof typeof NUMS => id in NUMS;
@@ -64,7 +73,6 @@ function whatChanged(a: Design, b: Design): string {
   else b.sections.forEach((s, i) => { if (JSON.stringify(s) !== JSON.stringify(a.sections[i])) said.push(`תא ${i + 1}: ${inside(s)}`); });
   return said.join(', ');
 }
-const rangeText = (d: CustomerProject) => Object.assign(document.createElement('span'), { innerHTML: range(d) }).textContent;
 
 /* Changes run one after another, each on the result of the one before, so fast clicks are never lost. */
 let line: Promise<unknown> = Promise.resolve();
@@ -165,11 +173,7 @@ ${d.sections.map((s, i) => `<div class="cell${cell === i ? ' on' : ''}" id="cell
 }
 function dims(project: (x: number, y: number, z: number) => [number, number]) {
   const svg = document.querySelector('.dims'), i = view?.info; if (!svg || !i) return;
-  const { W, H, D } = i, z = D / 2, o = 0.14, d = P.design;
-  const lines: [string, [number, number, number], [number, number, number], string][] = [
-    ['width', [-W / 2, -H / 2 - o, z], [W / 2, -H / 2 - o, z], cm(d.width)],
-    ['height', [W / 2 + o, -H / 2, z], [W / 2 + o, H / 2, z], cm(d.height)],
-    ['depth', [-W / 2 - o * 0.6, -H / 2 - o * 0.4, z], [-W / 2 - o * 0.6, -H / 2 - o * 0.4, -z], cm(d.depth)]];
+  const lines = sizeLines(i, P.design);
   svg.innerHTML = lines.map(([k, a, b, t]) => {
     const [x1, y1] = project(...a), [x2, y2] = project(...b), x = (x1 + x2) / 2, y = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1);
     if (len < 46) return '';
@@ -178,7 +182,7 @@ function dims(project: (x: number, y: number, z: number) => [number, number]) {
   }).join('');
 }
 function plan(): Handlers {
-  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
+  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" id="save">שמירת תמונה</button><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
   const setDoors = (v: number) => { doors = v; view?.doors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
   const clothesText = () => { $('#clothes').textContent = clothesShown() ? 'הסתרת בגדים' : 'הצגת בגדים'; };
   /* Only a picture: it is never saved, sent or priced. */
@@ -190,7 +194,7 @@ function plan(): Handlers {
     view?.light(on ? room : null);
   };
   mount($('#stage'), { doors, swing: true, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P, clothesPref());
-  typing = ''; setDoors(doors); setLight(false); clothesText(); $('#clothes').hidden = !view; panel(); voice('#right');
+  typing = ''; setDoors(doors); setLight(false); clothesText(); $('#clothes').hidden = $('#save').hidden = !view; panel(); voice('#right');
   $('#dark').addEventListener('input', () => setLight(true));
   $('#panel').addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if ('num' in t.dataset) typing = t.id; });
   $('#panel').addEventListener('focusin', (e) => {
@@ -211,6 +215,7 @@ function plan(): Handlers {
       else if (b.id === 'clothes') { setClothes(!clothesShown(), P); clothesText(); }
       else if (b.id === 'light') { const on = b.getAttribute('aria-pressed') !== 'true'; setLight(on); if (on) announce('להמחשה, לא כלול במחיר'); }
       else if (b.id === 'undo' && past.length) void undoLast();
+      else if (b.id === 'save') { if (!b.hasAttribute('aria-disabled')) void keepPicture(); }
       else if (b.id === 'next') void line.then(() => { if (error) toast(error.text); else show(summary); });
     },
     change(e) {
@@ -245,8 +250,8 @@ function summary(): Handlers {
 <label class="f">תקציב בשקלים, אם יש<input id="budget" type="number" min="0" max="1000000" value="${d.budget ?? ''}"></label>
 <label class="f">מתי נוח שנבוא למדוד?<input id="measure" maxlength="1000" placeholder="למשל: ראשון או שלישי אחרי 17:00"></label>
 <label class="f">משהו שחשוב שנדע?<textarea id="notes" maxlength="1000">${esc(d.notes)}</textarea></label>
-${issueNotes(blocks)}<div class="row"><button class="go" ${blocks.length ? 'disabled' : ''}>שליחה לנגרייה</button><button type="button" id="back">חזרה לתכנון</button></div></form><div class="stage"></div></div>`;
-  mount($('.stage'), { doors: 1, az: 0.45 }, P); voice('.split');
+${issueNotes(blocks)}<div class="row"><button class="go" ${blocks.length ? 'disabled' : ''}>שליחה לנגרייה</button><button type="button" id="back">חזרה לתכנון</button><button type="button" id="save">שמירת תמונה</button></div></form><div class="stage"></div></div>`;
+  mount($('.stage'), { doors: 1, az: 0.45 }, P); voice('.split'); $('#save').hidden = !view;
   const details = (): Action => {
     const budget = val('#budget');
     return { type: 'set', patch: { address: val('#address'), floor: val('#floor') === '' ? null : Number(val('#floor')), elevator: $<HTMLInputElement>('#elevator').checked,
@@ -257,7 +262,9 @@ ${issueNotes(blocks)}<div class="row"><button class="go" ${blocks.length ? 'disa
   const settle = () => { line = line.catch(() => null); };
   return {
     async click(e) {
-      if ((e.target as HTMLElement).id !== 'back') return;
+      const b = e.target as HTMLElement;
+      if (b.id === 'save' && !b.hasAttribute('aria-disabled')) void keepPicture();
+      if (b.id !== 'back') return;
       const saved = save(); settle();
       try { await saved; } catch (x) { toast((x as Error).message); return; }
       show(plan);
