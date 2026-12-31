@@ -1,7 +1,32 @@
-# הנגרייה: תכנון ארון והצעת מחיר
+# Nagaria: wardrobe planner and quotes
 
-The customer plans a wardrobe in 3D and sees a price range; the carpenter checks, edits and approves the quote.
-**Students and new developers: start with `CONTRIBUTING.md`.**
+A web app for a carpentry shop. The customer plans a wardrobe in 3D and sees a price range; the carpenter checks, edits and approves the quote.
+The app itself is in Hebrew, right to left.
+
+[Live site](https://frontend-production-29a55edc.up.railway.app) · [Development site](https://frontend-development-5d27e698.up.railway.app) · [Guide for students and new developers (Hebrew)](CONTRIBUTING.md)
+
+## Screenshots
+
+All customers shown are invented.
+
+**Planner.** Sizes, doors, materials and sections change the 3D wardrobe and the price range right away. The sample clothes are in real size, to show scale. Below is the voice agent, shown only when an OpenAI key is set.
+
+![Planner: a 3D wardrobe with sample clothes, the options panel and the price range](docs/screenshots/planner.png)
+
+**Night lighting.** LED strips under the shelves, in a room as dark as the customer chooses.
+
+![The same wardrobe with warm shelf lighting in a dark room](docs/screenshots/planner-night.png)
+
+| Home page | Comparing catalog models |
+|---|---|
+| ![Home page with a closed 3D wardrobe](docs/screenshots/home.png) | ![Three catalog models side by side, with the differences highlighted](docs/screenshots/compare.png) |
+
+| Carpenter: requests by status | Carpenter: checking a quote |
+|---|---|
+| ![Board with a column for each status, stuck requests marked](docs/screenshots/board.png) | ![A request with its drawing and editable price lines](docs/screenshots/quote.png) |
+
+## Structure
+
 Product: `PRD.md`. Design: `DESIGN.md`. `mockup/` and `intake/` are the earlier clickable mockup and questionnaires.
 
 ```
