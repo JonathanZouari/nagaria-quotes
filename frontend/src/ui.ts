@@ -54,13 +54,24 @@ export const inside = (s: { rod: boolean; shelves: number; drawers: number }) =>
 export const describe = ({ design: d, geometry: g }: Drawn) =>
   `ארון ברוחב ${cm(d.width ?? g.width)}, גובה ${cm(d.height ?? g.height)} ועומק ${cm(d.depth ?? g.depth)} ס״מ, בגוון ${TONES[d.tone as keyof typeof TONES].name}. ${many(g.doorCount, 'דלת אחת', 'דלתות')}, ${many(g.sections.length, 'תא אחד', 'תאים')}. `
   + g.sections.map((s, i) => `תא ${i + 1}${i ? '' : ', מימין'}: ${inside({ rod: s.rodAt !== null, shelves: s.shelvesAt.length, drawers: s.drawersAt.length })}.`).join(' ');
-export function draw(d: Drawn, clothes = true) {
-  if (!view) { const p = document.getElementById('no3d'); if (p) p.textContent = `הדפדפן הזה לא מציג תלת־ממד. ${describe(d)}`; return; }
-  view.update(d.geometry, d.design.tone, clothes, describe(d) + (clothes ? ' החצים במקלדת מסובבים את הארון.' : ''));
+/* Sample clothes show scale on the planner only. Not part of the design or the price. */
+const WORN = 'nagaria-clothes';
+let worn = false, keys = true;
+export function clothesPref() { try { return localStorage.getItem(WORN) !== '0'; } catch { return true; } }
+export const clothesShown = () => worn;
+export function setClothes(on: boolean, d: Drawn) {
+  worn = on;
+  try { localStorage.setItem(WORN, on ? '1' : '0'); } catch { /* storage blocked: the choice lasts this visit */ }
+  draw(d);
 }
-export function mount(host: HTMLElement, mode: object, d: Drawn, clothes = true) {
+export function draw(d: Drawn) {
+  if (!view) { const p = document.getElementById('no3d'); if (p) p.textContent = `הדפדפן הזה לא מציג תלת־ממד. ${describe(d)}`; return; }
+  view.update(d.geometry, d.design.tone, worn, describe(d) + (worn ? ' בארון מוצגים בגדים לדוגמה בגודל אמיתי, כדי להמחיש את הגודל.' : '') + (keys ? ' החצים במקלדת מסובבים את הארון.' : ''));
+}
+export function mount(host: HTMLElement, mode: object, d: Drawn, withClothes = false) {
+  worn = withClothes; keys = !(mode as { hero?: boolean }).hero;
   if (!view) { host.insertAdjacentHTML('beforeend', '<p id="no3d" style="padding:40px"></p>'); draw(d); return; }
-  view.mount(host, mode); draw(d, clothes);
+  view.mount(host, mode); draw(d);
 }
 export function nav(html: string) { $('#nav').innerHTML = `<a class="logo" href="/">הנגרייה</a>${html}${accessButton()}`; }
 export function go(path: string) { history.pushState(null, '', path); dispatchEvent(new Event('popstate')); }
