@@ -18,6 +18,7 @@ Date · branch · PR
 
 ## Entries
 
+- [2026-12-31 Pictures on the site](2026-12-31-site-pictures.md)
 - [2026-12-31 Screenshots in the README](2026-12-31-readme-screenshots.md)
 - [2026-12-31 Ready for students](2026-12-31-student-setup.md)
 - [2026-12-31 Four pull requests into dev](2026-12-31-integrate-prs.md)
