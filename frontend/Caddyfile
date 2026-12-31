@@ -12,6 +12,13 @@
 		Strict-Transport-Security "max-age=31536000"
 	}
 	# The browser only ever talks to this address; the backend has no public one.
+	@photo path /api/p/*/photo
+	handle @photo {
+		request_body {
+			max_size 3MB
+		}
+		reverse_proxy {$BACKEND_URL}
+	}
 	handle /api/* {
 		request_body {
 			max_size 64KB

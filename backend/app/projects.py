@@ -81,6 +81,28 @@ def create(name: str, phone: str, consent: bool) -> Row:
         "השמירה נכשלה.")
 
 
+def editable(token: str) -> Row:
+    p = by_token(token)
+    if p["consent_at"] is None or p["status"] not in ("draft", "changes"):
+        raise UserError(CLOSED)
+    return p
+
+
+def save_photo(token: str, data: bytes) -> None:
+    query("""insert into photos (project_id, data) values (%(id)s, %(data)s)
+             on conflict (project_id) do update set data = excluded.data, created_at = now()""",
+          {"id": editable(token)["id"], "data": data})
+
+
+def photo(id: UUID) -> bytes | None:
+    row = _one("select data from photos where project_id = %(id)s", {"id": id})
+    return row and bytes(row["data"])
+
+
+def has_photo(id: UUID) -> bool:
+    return _one("select 1 from photos where project_id = %(id)s", {"id": id}) is not None
+
+
 def give_consent(token: str) -> Row:
     return _change("update projects set consent_at = coalesce(consent_at, now()) where token = %(token)s returning *",
                    {"token": token}, NOT_FOUND)

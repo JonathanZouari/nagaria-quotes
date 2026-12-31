@@ -45,7 +45,7 @@ test('mistakes are listed, explained beside the field and cleared', async ({ pag
 });
 
 test('planning is described, announced and keeps the keyboard in place', async ({ page }) => {
-  await start(page); await page.click('#begin .go'); await expect(page.locator('#width')).toHaveValue('240');
+  await start(page); await page.click('#begin .go'); await page.click('#noa-skip'); await expect(page.locator('#width')).toHaveValue('240');
   await expect(page).toHaveTitle(/תכנון הארון/);
   const canvas = page.locator('canvas.gl'), live = page.locator('#live');
   await expect(canvas).toHaveAttribute('aria-label', /ברוחב 240.*תא 1, מימין: תלייה, מדף אחד, 2 מגירות\. תא 2: 5 מדפים\./);
