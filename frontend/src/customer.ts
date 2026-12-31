@@ -1,5 +1,6 @@
 import { api, type Action, type CustomerProject, type Design } from './api';
 import { isStill } from './access';
+import { noa } from './chat';
 import { PRIVACY } from './home';
 import { $, announce, arrive, clothesPref, clothesShown, cm, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, setClothes, toast, val, view, type Handlers } from './ui';
 import { ROOMS, TONES } from './view3d.js';
@@ -30,7 +31,21 @@ function screen(): Handlers {
   callButton();
   if (!['draft', 'changes'].includes(P.status)) stopVoice();
   if (!P.consent) return show(consent);
+  if (P.status === 'draft' && P.noa && !noaSeen()) return show(askNoa);
   return show({ draft: plan, changes: plan, waiting, rejected: waiting, sent: quote, approved: quote }[P.status]);
+}
+/* Noa opens once by herself. After that she is one button away on the planning screen. */
+const noaSeen = () => { try { return sessionStorage.getItem('noa:' + url) !== null; } catch { return true; } };
+function askNoa(): Handlers {
+  stopVoice();
+  return noa({
+    project: P, url,
+    async apply(patch) {
+      await change(() => ({ type: 'set', patch }));
+      return Object.entries(patch).every(([k, v]) => JSON.stringify(P.design[k as keyof Design]) === JSON.stringify(v));
+    },
+    done() { try { sessionStorage.setItem('noa:' + url, '1'); } catch { /* she will open again, and can be skipped */ } show(plan); },
+  });
 }
 async function send(path: string, body: object, done = '') {
   const current = samePage();
@@ -178,7 +193,7 @@ function dims(project: (x: number, y: number, z: number) => [number, number]) {
   }).join('');
 }
 function plan(): Handlers {
-  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
+  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="undo" class="undo">ביטול פעולה</button>${P.noa ? '<button type="button" id="noa-open">לדבר עם נועה</button>' : ''}</div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
   const setDoors = (v: number) => { doors = v; view?.doors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
   const clothesText = () => { $('#clothes').textContent = clothesShown() ? 'הסתרת בגדים' : 'הצגת בגדים'; };
   /* Only a picture: it is never saved, sent or priced. */
@@ -206,6 +221,7 @@ function plan(): Handlers {
       else if (D.set) { const [k, v] = D.set.split(':'); if (k === 'doors') setDoors(1); void change(() => ({ type: 'set', patch: { [k]: v } })); }
       else if (D.tone) { setDoors(1); void change(() => ({ type: 'set', patch: { tone: D.tone! } })); }
       else if (D.fix) { const [i, j] = D.fix.split(':').map(Number), { action } = P.issues[i].fixes[j]; void change(() => action); }
+      else if (b.id === 'noa-open') void line.then(() => show(askNoa));
       else if (D.turn) view?.turn(+D.turn);
       else if (b.id === 'doors') setDoors(doors ? 0 : 1);
       else if (b.id === 'clothes') { setClothes(!clothesShown(), P); clothesText(); }
