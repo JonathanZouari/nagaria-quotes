@@ -3,7 +3,9 @@ import { isStill } from './access';
 import { PRIVACY } from './home';
 import { $, announce, arrive, clothesPref, clothesShown, cm, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, setClothes, toast, val, view, type Handlers } from './ui';
 import { ROOMS, TONES } from './view3d.js';
-import { mountVoice, stopVoice, tellVoice } from './voice';
+import { partName, type Cue, type Part, type Size } from './mentions';
+import { man } from './figure';
+import { isTalking, mountVoice, nearVoice, stopVoice, tellVoice, touchVoice } from './voice';
 
 let P: CustomerProject, url = '', past: Design[] = [], cell = 0, doors = 0, error: { id: string; text: string; value: string } | null = null, hot = '', hotTimer = 0;
 
@@ -83,8 +85,10 @@ function step(run: () => Promise<CustomerProject>, id = '', undo = false, quiet 
       error = null;
       const said = whatChanged(before, P.design), news = P.issues.filter((x) => !warned.includes(x.message)).map((x) => ` שימו לב: ${x.message}`).join('');
       if (said && !quiet) tellVoice(said + news);
+      if (quiet && said) man?.snap();
       if (quiet) for (const k of Object.keys(NUMS)) if (before[k as keyof typeof NUMS] !== P.design[k as keyof typeof NUMS]) mark(k);
       if (said && !quiet) announce(`${said}. ${P.range ? 'טווח מחיר: ' : ''}${rangeText(P)}.${news}`);
+      if (!quiet && said) point(null, 'by hand');
       if (!undo && said) past = [...past, before].slice(-30);
       cell = Math.min(cell, P.design.sections.length - 1);
     } catch (e) {
@@ -92,7 +96,7 @@ function step(run: () => Promise<CustomerProject>, id = '', undo = false, quiet 
       const field = document.getElementById(id) as HTMLInputElement | null;
       if (quiet) { /* the agent explains it */ } else if (field) error = { id, text, value: field.value }; else toast(text);
     }
-    if (document.getElementById('panel')) panel(); else if (quiet && !failed) refill(before);
+    if (document.getElementById('panel')) { panel(quiet); if (quiet && !failed) pointAtChange(before.sections, P.design.sections); } else if (quiet && !failed) refill(before);
     return failed;
   });
   line = done;
@@ -109,6 +113,28 @@ const undoLast = (quiet = false) => step(async () => {
 }, '', true, quiet);
 
 /* ---------- voice agent ---------- */
+/* What she talks about is framed in the picture, and the camera comes closer. Only a picture: the design and the price never change here. */
+let lit: Size[] = [], tag = '', topics = 0, touched = '';
+function point(cue: Cue | null, topic: string) {
+  if (!view || !document.getElementById('panel')) return;
+  lit = cue?.sizes ?? [];
+  tag = isStill() && cue ? cue.parts.map(partName).join(' · ') : ''; // without camera moves, words help to find the part
+  touched = ''; view.focus(cue && !lit.length ? cue.parts : [], topic);
+  if (lit.length) man?.measure(lit[0]); else man?.point(cue?.parts.length ? () => view!.framed : null);
+}
+const pointAt = (parts: Part[]) => point({ at: 0, parts, sizes: [], words: [] }, `part${++topics}`);
+/** She changed what is inside a cell: the camera goes there before she says so. */
+function pointAtChange(a: Design['sections'], b: Design['sections']) {
+  if (!isTalking() || a.length !== b.length) return;
+  const kinds = [['rod', 'rod'], ['shelves', 'shelves'], ['drawers', 'drawers']] as const;
+  const parts = b.flatMap((s, cell): Part[] => {
+    const other = kinds.filter(([k]) => a[cell][k] !== s[k]), there = other.filter(([k]) => s[k]);
+    return there.length ? there.map(([, kind]) => ({ kind, cell })) : other.length ? [{ kind: 'cell', cell }] : [];
+  });
+  if (!parts.length) return;
+  if (parts.every((p) => p.cell === parts[0].cell)) nearVoice(parts[0].cell!);
+  pointAt(parts);
+}
 async function voiceTool(name: string, args: object): Promise<object> {
   if (name === 'undo') { const failed = await undoLast(true); if (failed) return { error: failed }; }
   if (name === 'open_summary') {
@@ -123,7 +149,7 @@ async function voiceTool(name: string, args: object): Promise<object> {
   if (name === 'request_call') callButton();
   return result;
 }
-const voice = (host: string) => mountVoice(host, { url, project: () => P, tool: voiceTool });
+const voice = (host: string, inside = false) => mountVoice(host, { url, project: () => P, tool: voiceTool, ...(inside && view && { point, stage: $('#stage') }) });
 function valueOf(id: string, d: Design): number {
   if (isNum(id)) return d[id] / 10;
   const m = /^(shelves|drawers)(\d+)$/.exec(id);
@@ -145,11 +171,11 @@ addEventListener('pointerdown', () => { held = true; }, true);
 for (const up of ['pointerup', 'pointercancel']) addEventListener(up, () => { held = false; catchUp(); }, true);
 function catchUp() { if (waitingToDraw) setTimeout(() => { if (waitingToDraw && document.getElementById('panel')) panel(); }); }
 
-function panel() {
+function panel(ghost = false) {
   const undo = $<HTMLButtonElement>('#undo'); $('#pricebar strong').innerHTML = range(P);
   if (!past.length && document.activeElement === undo) $('#doors').focus(); // a disabled button drops the keyboard
   undo.disabled = !past.length;
-  draw(P);
+  draw(P, ghost);
   waitingToDraw = held || typing !== '';
   if (waitingToDraw) return;
   const d = P.design, focused = document.activeElement as HTMLElement | null, p = $('#panel'), had = p.contains(focused), key = ['step', 'set', 'tone'].find((k) => focused?.dataset[k]), id = focused?.id, top = p.scrollTop;
@@ -174,8 +200,11 @@ function dims(project: (x: number, y: number, z: number) => [number, number]) {
     const [x1, y1] = project(...a), [x2, y2] = project(...b), x = (x1 + x2) / 2, y = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1);
     if (len < 46) return '';
     const nx = (-(y2 - y1) / len) * 6, ny = ((x2 - x1) / len) * 6;
-    return `<g class="${hot === k ? 'hot' : ''}"><path d="M${x1} ${y1}L${x2} ${y2}M${x1 - nx} ${y1 - ny}l${2 * nx} ${2 * ny}M${x2 - nx} ${y2 - ny}l${2 * nx} ${2 * ny}"/><rect x="${x - 24}" y="${y - 12}" width="48" height="24"/><text x="${x}" y="${y}">${t}</text></g>`;
+    return `<g class="${lit.includes(k as Size) ? 'lit' : hot === k ? 'hot' : ''}"><path d="M${x1} ${y1}L${x2} ${y2}M${x1 - nx} ${y1 - ny}l${2 * nx} ${2 * ny}M${x2 - nx} ${y2 - ny}l${2 * nx} ${2 * ny}"/><rect x="${x - 24}" y="${y - 12}" width="48" height="24"/><text x="${x}" y="${y}">${t}</text></g>`;
   }).join('');
+  const top = tag && view?.spotAt; if (!top) return;
+  const [x, y] = project(...(top as [number, number, number])), half = tag.length * 4.5 + 14;
+  svg.innerHTML += `<g class="lit" id="spot"><rect x="${x - half}" y="${y - 40}" width="${half * 2}" height="28" rx="6"/><text x="${x}" y="${y - 26}">${esc(tag)}</text></g>`;
 }
 function plan(): Handlers {
   $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
@@ -189,8 +218,15 @@ function plan(): Handlers {
     if (on) $('#stage').dataset.room = room; else delete $('#stage').dataset.room;
     view?.light(on ? room : null);
   };
-  mount($('#stage'), { doors, swing: true, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P, clothesPref());
-  typing = ''; setDoors(doors); setLight(false); clothesText(); $('#clothes').hidden = !view; panel(); voice('#right');
+  mount($('#stage'), { doors, swing: true, az: 0.5, zoom: true, after: dims, pick: (i: number, kind: Part['kind']) => {
+    cell = i; panel();
+    if (isTalking()) {
+      const part = { kind, cell: i }, name = partName(part), again = touched === name;
+      nearVoice(i); pointAt([part]); touched = name; if (!again) touchVoice(name);
+    }
+    $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P, clothesPref());
+  lit = []; tag = ''; touched = '';
+  typing = ''; setDoors(doors); setLight(false); clothesText(); $('#clothes').hidden = !view; panel(); voice('#right', true);
   $('#dark').addEventListener('input', () => setLight(true));
   $('#panel').addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if ('num' in t.dataset) typing = t.id; });
   $('#panel').addEventListener('focusin', (e) => {

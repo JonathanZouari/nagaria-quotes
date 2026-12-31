@@ -102,6 +102,7 @@ class Note(BaseModel):
 
 class Offer(BaseModel):
     sdp: Annotated[str, Field(pattern=r"^v=0", max_length=20_000)]
+    agent: voice.Agent = "noa"
 
 
 class ToolCall(BaseModel):
@@ -192,7 +193,7 @@ def changes(token: str, body: Note) -> dict[str, Any]:
 
 @customer.post("/voice", dependencies=[limit("voice", 6, 3600)])
 def start_voice(token: str, body: Offer) -> dict[str, Any]:
-    return voice.start(token, body.sdp)
+    return voice.start(token, body.sdp, body.agent)
 
 
 @customer.post("/voice/tool")
