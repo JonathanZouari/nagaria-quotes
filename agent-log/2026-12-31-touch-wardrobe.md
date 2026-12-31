@@ -1,5 +1,5 @@
 # A wardrobe you can touch
-2026-12-31 · `feat/touch-wardrobe` · no PR yet
+2026-12-31 · `feat/touch-wardrobe` · PR #21
 
 **Asked:** a click on a drawer or one door opens only it, with a short wood sound made in code. Sound is off until turned on, choosing a cell keeps working, and everything also works from the keyboard.
 **Done:** `touch.js` holds the rules of what is open, `sounds.js` makes the sound, `view3d.js` moves each part alone, `customer.ts` has the buttons. The questionnaire is in `intake/touch/`.
