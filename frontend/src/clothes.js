@@ -32,7 +32,7 @@ const OUTLINE = [[-60, 0], [-190, -30], [-225, -220], [-170, -250], [-170, -750]
 const triangles = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
 
 /* Low-poly meshes in metres, placed in each cell of partsOf(G).cells. Geometry and materials are shared by every copy. */
-export function clothesGroup(G, cells) {
+export function clothesGroup(G, cells, cat) {
   const group = new T.Group(), mats = {}, mat = (c) => (mats[c] ??= new T.MeshStandardMaterial({ color: c, roughness: 0.95, flatShading: true }));
   const dark = new T.MeshStandardMaterial({ color: '#2b2a26', roughness: 0.45, metalness: 0.4 });
   /* Side outline extruded to the shirt's thickness, turned so the thickness runs along the rod. */
@@ -54,7 +54,7 @@ export function clothesGroup(G, cells) {
       for (const q of [1, -1]) { const b = new T.Mesh(bar, dark); b.position.set(0, -0.006, q * half / 2); b.rotation.x = q * 0.14; o.add(b); }
       put(o, x + m(s.x), y0 + m(s.top), z); shirts++;
     }
-    for (const s of c.stacks) s.colors.forEach((col, k) => { put(new T.Mesh(towel(s.w, s.d), mat(col)), x + m(s.x), y0 + m(s.y) + m(TOWEL.h) * (k + 0.5), z); folded++; });
+    for (const s of c.stacks) if (!(cat && cat.sec === i && cat.y === s.y && cat.x === s.x)) s.colors.forEach((col, k) => { put(new T.Mesh(towel(s.w, s.d), mat(col)), x + m(s.x), y0 + m(s.y) + m(TOWEL.h) * (k + 0.5), z); folded++; });
   });
   group.userData = { shirts, towels: folded, triangles: tris };
   return group;

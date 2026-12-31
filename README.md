@@ -47,7 +47,7 @@ Work on `dev`, check it on the development site, then merge into `main`.
 
 | Service | Variables |
 |---|---|
-| backend | `DATABASE_URL`, `OWNER_PASSWORD` (login to `/admin`), `SESSION_SECRET`, `PORT`, and for the voice agent `OPENAI_API_KEY` (empty: the agent is not shown) and `VOICE_MONTHLY_MINUTES` (default 300; one day may use a fifth of it) |
+| backend | `DATABASE_URL`, `OWNER_PASSWORD` (login to `/admin`), `SESSION_SECRET`, `PORT`, and for the voice agent `OPENAI_API_KEY` (the voice agent and Noa; empty: both are hidden) and `VOICE_MONTHLY_MINUTES` (default 300; one day may use a fifth of it) |
 | frontend | `BACKEND_URL` (private address of the backend), `PORT` |
 
 ## Run locally
@@ -62,6 +62,8 @@ uv venv && uv pip install -r requirements-dev.txt
 cd frontend
 npm install && BACKEND_URL=http://localhost:8010 npm run dev -- --port 5180   # http://localhost:5180
 ```
+
+`NOA_FAKE=1` in `backend/.env` gives Noa canned answers without a key. The browser tests need it or a real key. It is ignored on Railway.
 
 ## Changing the database
 
@@ -97,8 +99,8 @@ cd backend && .venv/Scripts/python -m pytest -q --cov=app          # empties the
 cd frontend && BASE_URL=http://localhost:5180 OWNER_PASSWORD=... npm run e2e   # adds a request: never against production
 ```
 
-One server accepts 10 new requests an hour and the browser tests make more, so run them in two parts and restart the backend between them:
-`npm run e2e -- voice clothes board`, then `npm run e2e -- access catalog flow light`.
+Run the backend for these tests with `NOA_FAKE=1`. One server accepts 10 new requests an hour and the browser tests make more, so run them in three parts and restart the backend between them:
+`npm run e2e -- voice clothes board`, then `npm run e2e -- access catalog flow light`, and last `npm run e2e -- figure cat.spec commands noa`.
 GitHub runs everything on each pull request (`.github/workflows/test.yml`).
 
 ## Good to know

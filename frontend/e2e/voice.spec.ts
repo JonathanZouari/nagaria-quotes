@@ -36,7 +36,7 @@ async function open(page: Page, { mic = true, seconds = 600 } = {}) {
     if (json.project) json.project.voice = true;
     return route.fulfill({ response, json });
   });
-  await page.goto('/#start'); await page.fill('#name', 'קול ' + Date.now()); await page.fill('#phone', '050-1234567'); await page.check('#ok'); await page.click('#begin .go');
+  await page.goto('/#start'); await page.fill('#name', 'קול ' + Date.now()); await page.fill('#phone', '050-1234567'); await page.check('#ok'); await page.click('#begin .go'); await page.click('#noa-skip');
   await expect(page.locator('#width')).toHaveValue('240');
   return ended;
 }
