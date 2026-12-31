@@ -1,5 +1,5 @@
 import { api, type CustomerProject } from './api';
-import { $, announce, cm, esc } from './ui';
+import { $, announce, cm, esc, toast } from './ui';
 
 /* The conversation with the voice agent. Sound goes straight between the browser and OpenAI; every change goes through our server. */
 export interface Desk {
@@ -16,13 +16,14 @@ interface Message { type: string; item_id?: string; delta?: string; transcript?:
 
 const KNOWN = 'nagaria-voice', MINUTE = 60_000;
 const NOTICE = 'תדברו עם סוכנת אוטומטית, לא עם אדם. הקול והמילים עוברים לחברת OpenAI כדי להבין ולענות, והיא עשויה לשמור אותם עד 30 יום כדי לאתר שימוש לרעה. אצל הנגרייה נשמר תמלול של השיחה, לא הקלטה.';
-const FACE = '<svg class="face" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#e2e1cd"/><circle class="ring" cx="50" cy="50" r="46" fill="none" stroke="#55663a" stroke-width="5"/><clipPath id="fc"><circle cx="50" cy="50" r="46"/></clipPath><g clip-path="url(#fc)"><path d="M27 44c-4-36 50-36 46 0 1 16 5 27 1 36H26c-4-9 0-20 1-36z" fill="#5b3a26"/><path d="M14 104c0-22 14-28 36-28s36 6 36 28z" fill="#f4f1e6"/><path d="M31 79l5 25h28l5-25-8-3v10H39V76z" fill="#55663a"/><path d="M43 64h14v12c0 5-14 5-14 0z" fill="#c98f68"/><path d="M33 44c0-20 34-20 34 0 0 17-7 27-17 27S33 61 33 44z" fill="#dba57e"/><path d="M32 47c-1-23 9-26 20-24 11 1 17 8 16 24-3-8-9-12-16-13-7 0-15 4-20 13z" fill="#5b3a26"/><path d="M64 39l18-10 2 3-18 11z" fill="#d9a441"/><circle cx="43" cy="49" r="2.4" fill="#23291c"/><circle cx="57" cy="49" r="2.4" fill="#23291c"/><path d="M39 43.500q4-2.500 7.500 0M53.500 43.500q4-2.500 7.500 0" stroke="#5b3a26" stroke-width="1.700" fill="none" stroke-linecap="round"/><ellipse class="mouth" cx="50" cy="61" rx="5.500" ry="1.800" fill="#a8483f"/></g></svg>';
+export const FACE = '<svg class="face" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#e2e1cd"/><circle class="ring" cx="50" cy="50" r="46" fill="none" stroke="#55663a" stroke-width="5"/><clipPath id="fc"><circle cx="50" cy="50" r="46"/></clipPath><g clip-path="url(#fc)"><path d="M27 44c-4-36 50-36 46 0 1 16 5 27 1 36H26c-4-9 0-20 1-36z" fill="#5b3a26"/><path d="M14 104c0-22 14-28 36-28s36 6 36 28z" fill="#f4f1e6"/><path d="M31 79l5 25h28l5-25-8-3v10H39V76z" fill="#55663a"/><path d="M43 64h14v12c0 5-14 5-14 0z" fill="#c98f68"/><path d="M33 44c0-20 34-20 34 0 0 17-7 27-17 27S33 61 33 44z" fill="#dba57e"/><path d="M32 47c-1-23 9-26 20-24 11 1 17 8 16 24-3-8-9-12-16-13-7 0-15 4-20 13z" fill="#5b3a26"/><path d="M64 39l18-10 2 3-18 11z" fill="#d9a441"/><circle cx="43" cy="49" r="2.4" fill="#23291c"/><circle cx="57" cy="49" r="2.4" fill="#23291c"/><path d="M39 43.500q4-2.500 7.500 0M53.500 43.500q4-2.500 7.500 0" stroke="#5b3a26" stroke-width="1.700" fill="none" stroke-linecap="round"/><ellipse class="mouth" cx="50" cy="61" rx="5.500" ry="1.800" fill="#a8483f"/></g></svg>';
+export const NOA_NAME = 'שיחה עם נועה, סוכנת אוטומטית';
 const WORDS: Record<State, string> = { idle: 'אפשר לתכנן יחד בשיחה', joining: 'מתחברת…', listening: 'מקשיבה', thinking: 'רגע, בודקת', speaking: 'מדברת' };
 
 let desk: Desk | null = null, call: Call | null = null, state: State = 'idle', said: Said[] = [], muted = false, notice = false, all = false, trouble = '', tries = 0, missed: string[] = [];
 const dock = Object.assign(document.createElement('section'), { id: 'talk' });
 dock.setAttribute('aria-label', 'שיחה עם הסוכנת האוטומטית');
-dock.innerHTML = `<figure>${FACE}<figcaption>סוכנת אוטומטית</figcaption></figure><div class="body"><p id="talk-state" role="status" tabindex="-1"></p><p id="talk-notice" class="small" tabindex="-1"></p><div id="talk-log" role="log" aria-live="off" tabindex="0" aria-label="מה שנאמר בשיחה"></div>
+dock.innerHTML = `<div id="talk-top"><b>נועה</b><span>סוכנת אוטומטית</span><button type="button" id="talk-fold">סגירה</button></div><figure>${FACE}<figcaption>סוכנת אוטומטית</figcaption></figure><div class="body"><p id="talk-state" role="status" tabindex="-1"></p><p id="talk-notice" class="small" tabindex="-1"></p><div id="talk-log" role="log" aria-live="off" tabindex="0" aria-label="מה שנאמר בשיחה"></div>
 <div class="row" id="talk-type"><input id="talk-text" maxlength="500" autocomplete="off" aria-label="כתיבה לסוכנת" placeholder="אפשר גם לכתוב כאן"><button type="button" id="talk-send">שליחה</button></div>
 <div class="row"><button type="button" class="go" id="talk-go"></button><button type="button" id="talk-no">מעדיפים בלי קול</button><button type="button" id="talk-hush">עצירה</button><button type="button" id="talk-mute"></button><button type="button" id="talk-all"></button><button type="button" id="talk-end">סיום השיחה</button><span id="talk-time" class="small nb"></span></div></div>`;
 const part = <T extends HTMLElement = HTMLElement>(id: string) => dock.querySelector<T>('#talk-' + id)!;
@@ -45,6 +46,9 @@ function paint() {
   if (part('state').textContent !== (trouble || WORDS[state])) part('state').textContent = trouble || WORDS[state];
   part('state').classList.toggle('bad', trouble !== '');
   part('notice').textContent = NOTICE;
+  part('fold').textContent = on ? 'מזעור' : 'סגירה';
+  // Folded away on a phone, the round button is what tells that the microphone is on.
+  document.getElementById('noa')?.setAttribute('aria-label', on ? 'חזרה לשיחה עם נועה, סוכנת אוטומטית. השיחה נמשכת והמיקרופון פועל' : NOA_NAME);
   part('go').textContent = notice ? 'הבנתי, מתחילים' : spoken.length ? 'שיחה נוספת' : 'אפשר לדבר איתי';
   part('mute').textContent = muted ? 'החזרת הקול' : 'השתקת הקול';
   part('all').textContent = all ? 'רק האחרונות' : 'כל השיחה';
@@ -126,6 +130,7 @@ export function stopVoice(why = '') {
     if (over.id && desk) finish(desk.url, over.id, said);
   }
   become('idle');
+  if (why && dock.isConnected && !dock.checkVisibility({ visibilityProperty: true })) toast(why); // on a phone she may be folded away
 }
 function finish(url: string, id: string, words: Said[]) {
   // The newest words that fit: a request that outlives its page may carry 64 KB.

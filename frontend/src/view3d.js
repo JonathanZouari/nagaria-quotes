@@ -205,24 +205,49 @@ export function createView() {
     az = step(az, azT); zoom = step(zoom, zoomT); door = step(door, doorT, doorPace); lit = step(lit, litT, lightPace); left = step(left, leftT, lightPace); s = step(s, sT);
     if (dirty) { dirty = false; render(); }
   })();
-  let drag = null, moved = 0;
-  el.addEventListener('pointerdown', (e) => { if (mode.hero) return; drag = e.clientX; moved = 0; el.setPointerCapture(e.pointerId); });
-  el.addEventListener('pointermove', (e) => { if (drag === null) return; const dx = e.clientX - drag; moved += Math.abs(dx); drag = e.clientX; azT = Math.max(-1.05, Math.min(1.05, azT + dx * 0.006)); });
-  el.addEventListener('pointerup', (e) => {
-    drag = null; if (moved > 5 || !mode.pick) return;
+  let drag = null, moved = 0, holding = 0, picking = 0, tapped = 0, spread = 0;
+  const fingers = new Map(), gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const zoomBy = (k) => { zoomT = Math.max(0.8, Math.min(2.2, zoomT * k)); }, home = () => { azT = 0.5; zoomT = 1; };
+  /** Which cell is under the pointer, or null. */
+  function cellUnder(e) {
     const r = el.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam);
     // Outlines count as hit from a metre away, so only solid parts are asked. Open doors are looked past.
     const isDoor = (o) => info.items.some((p) => p.k === 'door' && (p.o === o || p.o === o.parent));
-    const hit = ray.intersectObject(group, true).find((x) => x.object.isMesh && (door > 0.5 || !isDoor(x.object))); if (hit) mode.pick(Math.max(0, Math.min(info.count - 1, Math.floor((info.W / 2 - hit.point.x) / (info.sw + info.b)))));
+    const hit = ray.intersectObject(group, true).find((x) => x.object.isMesh && (door > 0.5 || !isDoor(x.object)));
+    return hit ? Math.max(0, Math.min(info.count - 1, Math.floor((info.W / 2 - hit.point.x) / (info.sw + info.b)))) : null;
+  }
+  const letGo = (e) => { clearTimeout(holding); fingers.delete(e.pointerId); drag = null; };
+  el.addEventListener('pointerdown', (e) => {
+    if (mode.hero) return;
+    clearTimeout(holding); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); el.setPointerCapture(e.pointerId);
+    if (fingers.size > 1) { drag = null; moved = 99; spread = gap(); return; } // two fingers bring it closer
+    drag = e.clientX; moved = 0;
+    if (mode.hold && e.pointerType === 'touch') holding = setTimeout(() => { const i = cellUnder(e); if (i !== null) { moved = 99; drag = null; mode.hold(i, e.clientX, e.clientY); } }, 500);
   });
-  el.addEventListener('wheel', (e) => { if (!mode.zoom) return; e.preventDefault(); zoomT = Math.max(0.8, Math.min(2.2, zoomT * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
+  el.addEventListener('pointermove', (e) => {
+    const f = fingers.get(e.pointerId);
+    if (f && Math.hypot(e.clientX - f.x, e.clientY - f.y) > 8) clearTimeout(holding);
+    if (f && fingers.size > 1) { f.x = e.clientX; f.y = e.clientY; if (mode.zoom) { const now = gap(); if (spread) zoomBy(now / spread); spread = now; } return; }
+    if (drag === null) return; const dx = e.clientX - drag; moved += Math.abs(dx); drag = e.clientX; azT = Math.max(-1.05, Math.min(1.05, azT + dx * 0.006)); });
+  el.addEventListener('pointerup', (e) => {
+    letGo(e); if (moved > 5 || !mode.pick) return;
+    const i = cellUnder(e), pick = mode.pick;
+    if (!mode.hold || e.pointerType !== 'touch') { if (i !== null) pick(i); return; }
+    // A finger may be about to tap again, and opening the cell at once would move the wardrobe from under it.
+    clearTimeout(picking);
+    if (e.timeStamp - tapped < 300) { tapped = 0; home(); return; }
+    tapped = e.timeStamp;
+    if (i !== null) picking = setTimeout(() => { if (mode.pick === pick && host.isConnected) pick(i); }, 300);
+  });
+  el.addEventListener('pointercancel', letGo);
+  el.addEventListener('wheel', (e) => { if (!mode.zoom) return; e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.1 : 0.9); }, { passive: false });
   el.addEventListener('keydown', (e) => { const q = { ArrowLeft: 0.15, ArrowRight: -0.15 }[e.key]; if (q && !mode.hero) { e.preventDefault(); azT = Math.max(-1.05, Math.min(1.05, azT + q)); }
-    const z = { '+': 1.1, '=': 1.1, '-': 0.9 }[e.key]; if (z && mode.zoom) zoomT = Math.max(0.8, Math.min(2.2, zoomT * z)); });
+    const z = { '+': 1.1, '=': 1.1, '-': 0.9 }[e.key]; if (z && mode.zoom) zoomBy(z); });
   const ro = new ResizeObserver(() => { dirty = true; });
   return {
     mount(h, m) { if (host) ro.unobserve(host); host = h; mode = m; h.prepend(el); ro.observe(h); el.style.pointerEvents = m.hero ? 'none' : ''; el.tabIndex = m.hero ? -1 : 0; azT = az = m.az ?? 0.5; zoomT = zoom = 1; doorT = door = m.doors ?? 1; litT = lit = 0; leftT = left = 1; dirty = true; },
     update(G, tone, clothes, label) { build(G, tone, clothes); el.setAttribute('aria-label', label); dirty = true; },
-    turn(a) { azT = a; }, doors(v) { doorT = v; },
+    turn(a) { azT = a; }, home, closer() { zoomBy(1.25); }, doors(v) { doorT = v; },
     /** Shelf lighting in one of ROOMS, or null for daylight. */
     light(room) { litT = room ? 1 : 0; leftT = room ? ROOMS[room].left : 1; }, get info() { return info; }, get scroll() { return s; } };
 }

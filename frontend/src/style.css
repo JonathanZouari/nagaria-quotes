@@ -131,3 +131,63 @@ html:not([data-still]) .parts{position:absolute;width:1px;height:1px;overflow:hi
 .tag.diff{background:var(--warnbg);color:var(--warn)}.tag.cheap{background:var(--main);color:var(--on);margin-inline-start:6px}
 [data-contrast] .compare td.odd{outline:2px solid var(--main);outline-offset:-4px}[data-contrast] .front{background:#000}
 @media(max-width:600px){.compare col.k{width:5.5rem}.compare th[scope=row]{white-space:normal!important}.compare td,.compare tbody th{padding:8px 4px}.compare thead .front{height:90px}.compare .tag.diff{display:block;width:max-content;margin-top:2px}}
+/* The planner on a phone. On wider screens the sheet has no box of its own, and the phone's own parts are not there. */
+#sheet{display:contents}#grip,.phone,#talk-top{display:none}
+@media(max-width:760px){
+body:has(.plan){min-height:0}body:has(.plan) #foot{display:none}
+.plan{--bar:80px;--grip:76px;--half:46%;position:relative;display:block;height:calc(100vh - 64px);height:calc(100dvh - 64px);overflow:hidden;background:var(--soft);touch-action:manipulation}
+.plan .phone:not([hidden]){display:inline-flex}.plan [hidden]{display:none}
+#right{position:static;display:contents}
+/* the wardrobe starts under the tools, and the room's colour goes on behind them */
+.plan #right .stage{position:absolute;inset:60px 0 calc(var(--bar) + var(--half) - 14px);height:auto;min-height:0;overflow:visible}
+.plan{transition:background-color .6s}.plan:has([data-room=dusk]){background:#a5a48d}.plan:has([data-room=evening]){background:#4b5042}.plan:has([data-room=night]){background:#1b1f17}[data-contrast] .plan{background:#000}
+.plan[data-height=peek]:not(.talking) #right .stage{bottom:calc(var(--bar) + var(--grip) - 14px)}
+.plan .gl{touch-action:none}
+/* the sheet */
+#sheet{display:flex;flex-direction:column;position:absolute;inset:auto 0 var(--bar);height:var(--half);max-height:calc(100% - var(--bar) - 74px);min-height:var(--grip);background:var(--surface);border-radius:16px 16px 0 0;box-shadow:0 -6px 20px rgb(35 41 28/.14);z-index:4;transition:height .25s}
+.plan[data-height=peek] #sheet{height:var(--grip)}.plan[data-height=full] #sheet{height:100%}.plan[data-height=peek] #panel{visibility:hidden}
+#grip{display:block;flex:none;padding-top:26px;position:relative;border-bottom:1px solid var(--line)}
+#handle{position:absolute;top:-14px;inset-inline:0;width:100%;height:44px;padding:14px 0 0;border:0;background:none;touch-action:none;cursor:grab}#handle i{width:44px;height:5px;border-radius:3px;background:var(--border)}
+#tabs{display:flex}#tabs button{flex:1 1 0;min-height:49px;padding:4px 0;border:0;border-radius:0;background:none;gap:4px;font-size:1rem}#tabs [aria-current]{color:var(--main);font-weight:700;box-shadow:inset 0 -3px var(--main)}
+#tabs .alert{width:18px;height:18px;border-radius:50%;background:var(--warn);color:var(--warnbg);font-size:.8125rem;line-height:18px}
+#panel{flex:1 1 0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:16px 18px 24px;border:0}
+#panel section{display:none;border:0;padding:0}
+#panel[data-tab="0"] section:nth-of-type(1),#panel[data-tab="1"] section:nth-of-type(2),#panel[data-tab="2"] section:nth-of-type(3),#panel[data-tab="3"] section:nth-of-type(4),#panel[data-tab="4"] section:nth-of-type(5){display:block}
+#panel .note button{min-height:44px}
+/* previous, price, next: the price is in the middle of the screen whatever the words on the buttons */
+#pricebar{position:absolute;inset:auto 0 0;height:var(--bar);min-height:0;display:grid;grid-template:auto auto/minmax(5.25rem,1fr) auto minmax(5.25rem,1fr);align-content:center;justify-items:center;gap:0 6px;padding:8px 10px;z-index:4;box-shadow:none}
+#pricebar .btn{grid-row:1/3;margin:0;padding-inline:8px;width:5.25rem;align-self:center}#pricebar #prev{grid-column:1;justify-self:start;background:none;color:inherit;border-color:currentColor}#pricebar #next{grid-column:3;justify-self:end}
+#pricebar strong{grid-area:1/2;font-size:1.0625rem;line-height:1.3;text-align:center}#pricebar .small{grid-area:2/2;max-width:10.5rem;font-size:.8125rem;line-height:1.25;text-align:center}
+#pricebar>span:not(.small){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* two tools, and the rest in a row that slides under "less" */
+.tools{inset-inline:0;top:-60px;padding:8px 12px;flex-wrap:nowrap}.tools button{flex:none;white-space:nowrap}
+.tools #doors,.tools #light{order:-2}.tools .undo{order:-1;margin:0}
+.plan:not(.all-tools) .tools button:not(#doors,#light,#more){display:none}
+.all-tools .tools{overflow-x:auto;scrollbar-width:none;overscroll-behavior:contain;pointer-events:auto;touch-action:pan-x;padding-inline-end:0}
+.tools #more{order:9;background:var(--soft);border-color:var(--main);color:var(--main);font-weight:700}
+.all-tools .tools #more{position:sticky;inset-inline-end:12px;margin-inline:auto 12px;box-shadow:0 0 0 6px var(--soft)}
+#room{position:fixed;top:126px;inset-inline-start:12px;max-width:calc(100vw - 24px);width:16.5rem}#room label{min-width:5.5rem}#room input{min-height:44px;width:7rem}
+/* the voice agent */
+#noa{position:absolute;left:14px;bottom:calc(var(--bar) + var(--half) + 14px);width:64px;height:64px;padding:0;border:3px solid var(--surface);border-radius:50%;box-shadow:0 4px 14px rgb(35 41 28/.3);z-index:3;transition:bottom .25s}
+#noa .face{width:100%;height:100%}.plan[data-height=peek] #noa{bottom:calc(var(--bar) + var(--grip) + 14px)}
+.plan[data-height=full]:not(:has(#talk:not(.idle))) #noa,.talking #noa,.talking #sheet{visibility:hidden}
+/* a call goes on while she is folded away: the button says so at every height of the sheet, because the microphone is on */
+.plan:has(#talk:not(.idle)) #noa .ring{opacity:1}#noa-live{display:none;position:absolute;inset:auto 50% -8px auto;transform:translateX(50%);padding:1px 8px;border-radius:10px;background:var(--main);color:var(--on);font-size:.8125rem;font-weight:700;line-height:1.4;white-space:nowrap}.plan:has(#talk:not(.idle)) #noa-live{display:block}
+.plan[data-height=full] #noa{bottom:calc(var(--bar) + 16px);z-index:5}.plan[data-height=full]:has(#talk:not(.idle)) #panel{padding-bottom:104px}
+.plan #talk{visibility:hidden;position:absolute;inset:auto 0 var(--bar);height:max(var(--half),19rem);max-height:calc(100% - var(--bar) - 8px);grid-template:auto minmax(0,1fr)/minmax(0,1fr);gap:0;padding:0;background:var(--surface);border:0;border-radius:16px 16px 0 0;box-shadow:0 -6px 20px rgb(35 41 28/.14);z-index:5;overflow:hidden}
+.plan.talking #talk{visibility:visible}.plan #talk figure{display:none}
+.plan #talk-top{display:flex;align-items:baseline;gap:8px;padding:6px 10px 6px 18px;padding-inline:18px 10px;border-bottom:1px solid var(--line)}#talk-top b{font-size:1.25rem}#talk-top span{color:var(--muted);font-size:.9375rem;margin-inline-end:auto}
+.plan #talk .body{overflow-y:auto;overscroll-behavior:contain;padding:12px 18px;align-content:start}.plan #talk .body>.row{justify-content:center}.plan #talk-log{max-height:none}.plan #talk-state{text-align:center}
+.plan #talk #talk-go{flex-direction:column;gap:26px;padding:0 12px;border:0;background:none;color:var(--ink);font-size:1.0625rem;margin-block:26px 8px}
+#talk-go::before{content:"";width:76px;height:76px;border-radius:50%;background:var(--main) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E") center/38px no-repeat}
+.body:has(#talk-notice:not([hidden])) #talk-go::before{width:56px;height:56px}.plan #talk .body:has(#talk-notice:not([hidden])) #talk-go{gap:4px;margin-block:0}
+#sun{position:absolute;width:0;height:0;pointer-events:none}#sun i{position:absolute;left:-2.5px;top:-7.5px;width:5px;border-radius:3px;background:#d9a441;transform-origin:50% 7.5px}
+/* a long press on a cell */
+#quick{position:absolute;z-index:6;width:15.5rem;max-width:calc(100% - 16px);flex-direction:column;align-items:stretch;gap:6px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(35 41 28/.24)}#quick:focus{outline:0;box-shadow:0 8px 24px rgb(35 41 28/.24)!important}
+#quick .num{grid-template-columns:1fr 44px 2rem 44px;margin:0}#quick output{text-align:center;font-weight:700}#quick [aria-pressed=true]{background:var(--main);color:var(--on);border-color:var(--main)}
+/* larger text: the price gets a line of its own */
+[data-size="1"] .plan,[data-size="2"] .plan{--bar:6.75rem;--grip:5.5rem}:is([data-size="1"],[data-size="2"]) #pricebar{grid-template:auto auto auto/1fr 1fr}:is([data-size="1"],[data-size="2"]) #pricebar strong{grid-area:1/1/2/3}:is([data-size="1"],[data-size="2"]) #pricebar .small{grid-area:2/1/3/3;max-width:none}
+:is([data-size="1"],[data-size="2"]) #pricebar .btn{grid-row:3;width:auto;margin-top:6px}:is([data-size="1"],[data-size="2"]) #pricebar #next{grid-column:2}
+:is([data-size="1"],[data-size="2"]) #tabs{overflow-x:auto}:is([data-size="1"],[data-size="2"]) #tabs button{flex:1 0 auto;padding-inline:8px}
+[data-contrast] :is(#sheet,#quick,.plan #talk){border:1px solid var(--line)}[data-contrast] #talk-go::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E")}[data-contrast] #sun i{background:var(--main)}
+}

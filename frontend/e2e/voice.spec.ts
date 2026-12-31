@@ -88,8 +88,20 @@ test('without a microphone, in writing; and a lost connection', async ({ page })
   await page.click('#talk-go'); await page.click('#talk-go'); await expect(page.locator('#talk-state')).toContainText('אין גישה למיקרופון');
   await page.fill('#talk-text', 'שלום'); await page.click('#talk-send'); await expect(page.locator('#talk-log')).toContainText('שלום');
   for (const [w, h] of [[1024, 800], [360, 780]]) { await page.setViewportSize({ width: w, height: h }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/voice-${w}.png` }); }
+  await expect(page.locator('#talk-end')).toBeVisible(); // the window became as narrow as a phone, and the call stays in sight
   await page.evaluate(() => (window as unknown as { fake: Fake }).fake.close());
   await expect(page.locator('#talk-state')).toContainText('השיחה נותקה'); await expect(page.locator('#talk-go')).toBeVisible(); await expect.poll(() => ended.length).toBe(1);
+});
+
+test('on a phone the call goes on while she is folded away, and a lost connection is still told', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 }); const ended = await open(page);
+  await page.click('#noa'); await page.click('#talk-go'); await page.click('#talk-go'); await expect(page.locator('#talk-time')).toBeVisible();
+  await say(page, 'a1', 'הרוחב 240 סנטימטר'); await page.click('#talk-fold'); await expect(page.locator('#talk')).toBeHidden(); expect(ended).toHaveLength(0);
+  // The microphone is on, so the page says so at every height of the sheet, and to a screen reader.
+  for (const height of ['half', 'full', 'peek']) { await expect(page.locator('.plan')).toHaveAttribute('data-height', height); await expect(page.locator('#noa-live')).toBeVisible(); await expect(page.locator('#noa')).toHaveAttribute('aria-label', /המיקרופון פועל/); if (process.env.SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOTS}/live-${height}.png` }); } await page.click('#handle'); }
+  await page.click('#tabs [data-tab="2"]'); await page.click('[data-tone="walnut"]'); await expect.poll(async () => JSON.stringify((await fake(page)).sent)).toContain('גוון אגוז');
+  await page.click('#noa'); await page.locator('#talk-log').getByRole('button', { name: /240/ }).click(); await expect(page.locator('#width')).toBeFocused(); await expect(page.locator('#talk')).toBeHidden();
+  await page.evaluate(() => (window as unknown as { fake: Fake }).fake.close()); await expect(page.locator('#toast')).toContainText('השיחה נותקה'); await expect.poll(() => ended.length).toBe(1);
 });
 
 test('the last minute is announced, and the call ends on time', async ({ page }) => {
