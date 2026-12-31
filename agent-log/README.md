@@ -18,6 +18,7 @@ Date · branch · PR
 
 ## Entries
 
+- [2026-12-31 Figure, commands, cat and Noa into dev](2026-12-31-integrate-figure-noa.md)
 - [2026-12-31 Woman figure and reach](2026-12-31-woman-figure.md)
 - [2026-12-31 Voice commands](2026-12-31-voice-commands.md)
 - [2026-12-31 A sleeping cat](2026-12-31-cat.md)
