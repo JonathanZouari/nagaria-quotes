@@ -1,0 +1,60 @@
+# Runs on every pull request, also from a fork. It uses no secrets, so a fork's code cannot reach any.
+name: tests
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13', cache: pip, cache-dependency-path: backend/requirements*.txt }
+      - uses: supabase/setup-cli@v1
+        with: { version: 2.118.0 }
+      - run: supabase db start
+      - run: pip install -r requirements-dev.txt && python -m pytest -q --cov=app --cov-fail-under=80
+        working-directory: backend
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: # two parts, because one server accepts 10 new requests an hour
+        tests: [voice clothes board, access catalog flow light]
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55422/postgres?options=-crole%3Dnagaria_dev%20-csearch_path%3Ddev
+      OWNER_PASSWORD: only-for-this-run
+      SESSION_SECRET: only-for-this-run
+      INSECURE_COOKIE: '1'
+      BACKEND_URL: http://localhost:8010
+      BASE_URL: http://localhost:5180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13', cache: pip, cache-dependency-path: backend/requirements*.txt }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - uses: supabase/setup-cli@v1
+        with: { version: 2.118.0 }
+      - run: supabase db start
+      - run: pip install -r backend/requirements.txt
+      - run: npm ci && npm run build && npm test
+        working-directory: frontend
+      - name: Browser tests
+        run: |
+          (cd backend && python -m uvicorn app.main:app --port 8010 > ../backend.log 2>&1 &)
+          (cd frontend && npx vite preview --port 5180 --strictPort > ../frontend.log 2>&1 &)
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors http://localhost:5180/api/health
+          cd frontend && npm run e2e -- ${{ matrix.tests }}
+      - if: failure()
+        run: cat backend.log frontend.log

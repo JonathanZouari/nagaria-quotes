@@ -18,6 +18,7 @@ Date · branch · PR
 
 ## Entries
 
+- [2026-12-31 Ready for students](2026-12-31-student-setup.md)
 - [2026-12-31 Four pull requests into dev](2026-12-31-integrate-prs.md)
 - [2026-12-31 Voice agent](2026-12-31-voice-agent.md)
 - [2026-12-24 Board of requests by status](2026-12-24-orders-board.md)
