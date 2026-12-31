@@ -31,13 +31,14 @@ export const plannerAction = (i, state) => ({ button: BUTTONS[i][0], press: BUTT
 
 let rec = null;
 export const speechAvailable = () => typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-export function stopListening() { rec?.stop(); }
-/** Listens until stopListening(). heard(text) gets each finished sentence; ended(refused) once. */
+export function stopListening() { const r = rec; rec = null; r?.stop(); }
+/** Listens until stopListening(); Chrome ends after a silence, so it starts again. heard(text) gets each finished
+    sentence; ended(why) once, with the browser's error code, or '' for an ordinary stop. */
 export function listen(heard, ended) {
-  const r = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); let refused = false;
+  const r = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); let why = '';
   r.lang = 'he-IL'; r.continuous = true;
   r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (rec === r && e.results[i].isFinal) heard(e.results[i][0].transcript); };
-  r.onerror = (e) => { refused = ['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error); };
-  r.onend = () => { if (rec === r) rec = null; ended(refused); };
-  rec?.stop(); rec = r; r.start();
+  r.onerror = (e) => { if (e.error !== 'no-speech') why = e.error; };
+  r.onend = () => { if (rec === r && !why) return r.start(); if (rec === r) rec = null; ended(why); };
+  stopListening(); rec = r; r.start();
 }

@@ -183,22 +183,30 @@ function command(said: string) {
   if (!document.getElementById('commands')) return stopListening(); // the customer left the planner
   const i = match(said);
   if (i < 0) return toast(`לא זוהתה פקודה: "${said.trim()}"`);
+  runCommand(i);
+}
+/* Lights the command's own button and presses the planner's. */
+function runCommand(i: number) {
   const { button, press } = plannerAction(i, { doorsShut: !!doors, clothes: clothesShown(), light: $('#light').getAttribute('aria-pressed') === 'true' });
   const b = $<HTMLButtonElement>(button), name = COMMANDS[i][0] as string;
   if (b.hidden || b.disabled) return toast(`${name}: אי אפשר כרגע`);
-  b.classList.add('lit'); setTimeout(() => b.classList.remove('lit'), 2000);
+  for (const e of [b, $(`[data-cmd="${i}"]`)]) { e.classList.add('lit'); setTimeout(() => e.classList.remove('lit'), 2000); }
   toast('זוהתה: ' + name);
-  if (press) b.click();
+  // Leaving the screen waits a moment, so the light is seen.
+  if (press) button === '#next' ? setTimeout(() => { if (b.isConnected) b.click(); }, 900) : b.click();
 }
 function toggleCommands(b: HTMLElement) {
   if (b.getAttribute('aria-pressed') === 'true') return stopListening();
   stopVoice(); // two listeners would both act on the same words
-  listen(command, (refused: boolean) => { b.setAttribute('aria-pressed', 'false'); if (refused) toast('אין גישה למיקרופון.'); });
-  b.setAttribute('aria-pressed', 'true');
+  listen(command, (why: string) => {
+    b.setAttribute('aria-pressed', 'false'); const list = document.getElementById('cmds'); if (list) list.hidden = true;
+    if (why && why !== 'aborted') toast(['not-allowed', 'service-not-allowed'].includes(why) ? 'אין גישה למיקרופון.' : `ההאזנה נעצרה. קוד השגיאה: ${why}`);
+  });
+  b.setAttribute('aria-pressed', 'true'); $('#cmds').hidden = false;
   toast('מקשיבים לפקודות. הדיבור נשלח לשירות הזיהוי של הדפדפן.');
 }
 function plan(): Handlers {
-  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="pet">ליטוף החתול</button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="commands" aria-pressed="false">פקודות בקול</button><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
+  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div id="cmds" role="group" aria-label="פקודות קוליות" hidden>${COMMANDS.map(([name], i) => `<button type="button" data-cmd="${i}">${name}</button>`).join('')}</div><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="pet">ליטוף החתול</button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="commands" aria-pressed="false">פקודות בקול</button><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
   const setDoors = (v: number) => { doors = v; view?.doors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
   const clothesText = () => { $('#clothes').textContent = clothesShown() ? 'הסתרת בגדים' : 'הצגת בגדים'; $('#pet').hidden = !view || !clothesShown(); };
   /* Only a picture: it is never saved, sent or priced. */
@@ -231,6 +239,7 @@ function plan(): Handlers {
       else if (b.id === 'doors') setDoors(doors ? 0 : 1);
       else if (b.id === 'clothes') { setClothes(!clothesShown(), P); clothesText(); }
       else if (b.id === 'commands') toggleCommands(b);
+      else if (D.cmd) runCommand(+D.cmd);
       else if (b.id === 'pet') {
         if ($('canvas.gl').dataset.cat === 'shelf') setDoors(0); // a cat behind shut doors cannot be seen
         if (view?.pet()) announce(isStill() ? 'החתול פוקח עין וחוזר לישון' : 'החתול פוקח עין, מתמתח וחוזר לישון');

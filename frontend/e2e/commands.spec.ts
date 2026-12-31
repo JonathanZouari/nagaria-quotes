@@ -18,8 +18,11 @@ test('spoken commands press the planner buttons', async ({ page }) => {
   const say = (t: string) => page.evaluate((s) => (window as any).say(s), t);
   await page.click('#commands'); await expect(page.locator('#commands')).toHaveAttribute('aria-pressed', 'true');
 
+  await expect(page.locator('#cmds button')).toHaveCount(8);
   await say('תסגור את הדלתות');
+  await expect(page.locator('[data-cmd="1"]')).toHaveClass(/lit/);
   await expect(page.locator('#doors')).toHaveText('הצגת הפנים'); await expect(page.locator('#doors')).toHaveClass(/lit/);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/commands.png` });
   await say('תסגור את הדלתות'); // already shut: stays shut
   await expect(page.locator('#doors')).toHaveText('הצגת הפנים');
   await say('תפתח דלתות'); await expect(page.locator('#doors')).toHaveText('עם דלתות');
