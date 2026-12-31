@@ -118,3 +118,11 @@ test('she stays quiet while the customer speaks, and says when an answer failed'
   await expect.poll(async () => (await outputs(page)).length).toBe(1); expect(await creates()).toBe(before);
   await emit(page, { type: 'response.created' }, { type: 'response.done', response: { status: 'failed', output: [] } }); await expect(page.locator('#talk-state')).toContainText('לא הצלחתי לענות');
 });
+
+test('the wardrobe is silent during a call', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('nagaria-sound', '1'); const w = window as unknown as { heard: number }, start = OscillatorNode.prototype.start; w.heard = 0; OscillatorNode.prototype.start = function (...a) { w.heard++; return start.apply(this, a); }; });
+  const heard = () => page.evaluate(() => (window as unknown as { heard: number }).heard);
+  await open(page); await page.click('#talk-go'); await page.click('#talk-go'); await expect(page.locator('#talk-end')).toBeVisible();
+  await page.click('[data-open="d0"]'); await expect(page.locator('canvas.gl')).toHaveAttribute('data-open', 'd1 d2 d3 d4 d5'); expect(await heard()).toBe(0);
+  await page.click('#talk-end'); await page.click('[data-open="d0"]'); expect(await heard()).toBeGreaterThan(0);
+});

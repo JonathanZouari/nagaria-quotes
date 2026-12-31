@@ -117,6 +117,9 @@ function tick(mine: Call) {
   if (!left) stopVoice('הזמן לשיחה נגמר. התכנון נשמר, ואפשר להמשיך בכפתורים.');
 }
 
+/** From the moment the customer asks to talk, so nothing else makes a sound. */
+export const inCall = () => state !== 'idle';
+
 /** Ends the call and saves what was said. */
 export function stopVoice(why = '') {
   tries++;
