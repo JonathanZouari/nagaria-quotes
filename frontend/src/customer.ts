@@ -1,5 +1,6 @@
 import { api, type Action, type CustomerProject, type Design } from './api';
 import { isStill } from './access';
+import { COMMANDS, listen, match, plannerAction, speechAvailable, stopListening } from './commands.js';
 import { PRIVACY } from './home';
 import { $, announce, arrive, clothesPref, clothesShown, cm, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, setClothes, toast, val, view, type Handlers } from './ui';
 import { ROOMS, TONES } from './view3d.js';
@@ -177,10 +178,37 @@ function dims(project: (x: number, y: number, z: number) => [number, number]) {
     return `<g class="${hot === k ? 'hot' : ''}"><path d="M${x1} ${y1}L${x2} ${y2}M${x1 - nx} ${y1 - ny}l${2 * nx} ${2 * ny}M${x2 - nx} ${y2 - ny}l${2 * nx} ${2 * ny}"/><rect x="${x - 24}" y="${y - 12}" width="48" height="24"/><text x="${x}" y="${y}">${t}</text></g>`;
   }).join('');
 }
+/* One sentence, one command: it presses the matching button and lights it up. */
+function command(said: string) {
+  if (!document.getElementById('commands')) return stopListening(); // the customer left the planner
+  const i = match(said);
+  if (i < 0) return toast(`לא זוהתה פקודה: "${said.trim()}"`);
+  runCommand(i);
+}
+/* Lights the command's own button and presses the planner's. */
+function runCommand(i: number) {
+  const { button, press } = plannerAction(i, { doorsShut: !!doors, clothes: clothesShown(), light: $('#light').getAttribute('aria-pressed') === 'true' });
+  const b = $<HTMLButtonElement>(button), name = COMMANDS[i][0] as string;
+  if (b.hidden || b.disabled) return toast(`${name}: אי אפשר כרגע`);
+  for (const e of [b, $(`[data-cmd="${i}"]`)]) { e.classList.add('lit'); setTimeout(() => e.classList.remove('lit'), 2000); }
+  toast('זוהתה: ' + name);
+  // Leaving the screen waits a moment, so the light is seen.
+  if (press) button === '#next' ? setTimeout(() => { if (b.isConnected) b.click(); }, 900) : b.click();
+}
+function toggleCommands(b: HTMLElement) {
+  if (b.getAttribute('aria-pressed') === 'true') return stopListening();
+  stopVoice(); // two listeners would both act on the same words
+  listen(command, (why: string) => {
+    b.setAttribute('aria-pressed', 'false'); const list = document.getElementById('cmds'); if (list) list.hidden = true;
+    if (why && why !== 'aborted') toast(['not-allowed', 'service-not-allowed'].includes(why) ? 'אין גישה למיקרופון.' : `ההאזנה נעצרה. קוד השגיאה: ${why}`);
+  });
+  b.setAttribute('aria-pressed', 'true'); $('#cmds').hidden = false;
+  toast('מקשיבים לפקודות. הדיבור נשלח לשירות הזיהוי של הדפדפן.');
+}
 function plan(): Handlers {
-  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
+  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div id="cmds" role="group" aria-label="פקודות קוליות" hidden>${COMMANDS.map(([name], i) => `<button type="button" data-cmd="${i}">${name}</button>`).join('')}</div><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="pet">ליטוף החתול</button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="commands" aria-pressed="false">פקודות בקול</button><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
   const setDoors = (v: number) => { doors = v; view?.doors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
-  const clothesText = () => { $('#clothes').textContent = clothesShown() ? 'הסתרת בגדים' : 'הצגת בגדים'; };
+  const clothesText = () => { $('#clothes').textContent = clothesShown() ? 'הסתרת בגדים' : 'הצגת בגדים'; $('#pet').hidden = !view || !clothesShown(); };
   /* Only a picture: it is never saved, sent or priced. */
   const setLight = (on: boolean) => {
     const range = $<HTMLInputElement>('#dark'), room = (Object.keys(ROOMS) as (keyof typeof ROOMS)[])[+range.value];
@@ -190,7 +218,8 @@ function plan(): Handlers {
     view?.light(on ? room : null);
   };
   mount($('#stage'), { doors, swing: true, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P, clothesPref());
-  typing = ''; setDoors(doors); setLight(false); clothesText(); $('#clothes').hidden = !view; panel(); voice('#right');
+  typing = ''; setDoors(doors); setLight(false); clothesText(); $('#clothes').hidden = !view; $('#commands').hidden = !speechAvailable(); stopListening(); panel(); voice('#right');
+  $('#right').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('#talk')) stopListening(); });
   $('#dark').addEventListener('input', () => setLight(true));
   $('#panel').addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if ('num' in t.dataset) typing = t.id; });
   $('#panel').addEventListener('focusin', (e) => {
@@ -209,6 +238,12 @@ function plan(): Handlers {
       else if (D.turn) view?.turn(+D.turn);
       else if (b.id === 'doors') setDoors(doors ? 0 : 1);
       else if (b.id === 'clothes') { setClothes(!clothesShown(), P); clothesText(); }
+      else if (b.id === 'commands') toggleCommands(b);
+      else if (D.cmd) runCommand(+D.cmd);
+      else if (b.id === 'pet') {
+        if ($('canvas.gl').dataset.cat === 'shelf') setDoors(0); // a cat behind shut doors cannot be seen
+        if (view?.pet()) announce(isStill() ? 'החתול פוקח עין וחוזר לישון' : 'החתול פוקח עין, מתמתח וחוזר לישון');
+      }
       else if (b.id === 'light') { const on = b.getAttribute('aria-pressed') !== 'true'; setLight(on); if (on) announce('להמחשה, לא כלול במחיר'); }
       else if (b.id === 'undo' && past.length) void undoLast();
       else if (b.id === 'next') void line.then(() => { if (error) toast(error.text); else show(summary); });
