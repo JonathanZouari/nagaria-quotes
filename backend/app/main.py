@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from . import auth, db, projects
+from . import auth, db, projects, voice
 from .design import RULE_DEFS, Action, Design, apply_action, find_issues, geometry, missing_fields, parse_design
 from .errors import UserError
 from .pricing import PRICE_DEFS, line_total, price_range, sanity_gap, totals
@@ -24,6 +24,7 @@ Text = Annotated[str, Field(max_length=1000)]
 async def lifespan(_: FastAPI):
     auth.check_config()
     db.open_pool()
+    voice.resume_limits()
     yield
     db.close_pool()
 
@@ -36,6 +37,7 @@ def _error(status: int, message: str) -> JSONResponse:
 
 
 app.exception_handler(UserError)(lambda _, e: _error(409, str(e)))
+app.exception_handler(voice.VoiceError)(lambda _, e: _error(503, voice.BUSY))
 # The database refused a value: a NUL character, or a sum too large for its column.
 app.exception_handler(psycopg.DataError)(lambda _, e: _error(422, "יש ערך לא תקין."))
 app.exception_handler(UnicodeError)(lambda _, e: _error(422, "יש ערך לא תקין."))
@@ -68,6 +70,7 @@ def customer_view(p: dict[str, Any]) -> dict[str, Any]:
     """Never cost, profit or price lines."""
     quoted = p["status"] in ("sent", "approved")
     return {"name": p["name"], "status": p["status"], "consent": p["consent_at"] is not None, "callAsked": bool(p["call_reason"]),
+            "voice": voice.enabled(),
             "total": p["total"] if quoted else None, "note": p["owner_note"] if quoted else "",
             **drawing(Design.model_validate(p["design"]))}
 
@@ -78,7 +81,7 @@ def owner_view(p: dict[str, Any]) -> dict[str, Any]:
     lines = p["lines"] and [{**x, "total": line_total(x)} for x in p["lines"]]
     keep = ("id", "token", "name", "phone", "status", "margin_pct", "vat_pct", "total", "owner_note", "customer_note",
             "measure_request", "call_reason", "waiting_since", "created_at", "updated_at")
-    return {**{k: p[k] for k in keep}, **drawing(design), "lines": lines,
+    return {**{k: p[k] for k in keep}, **drawing(design), "lines": lines, "talks": voice.talks(p["id"]),
             "sums": lines and totals(lines, p["margin_pct"], p["vat_pct"]),
             "gap": None if p["total"] is None else sanity_gap(design, rules, prices, p["total"])}
 
@@ -94,6 +97,20 @@ class NewCustomer(NewProject):
 
 class Note(BaseModel):
     text: Text = ""
+
+
+class Offer(BaseModel):
+    sdp: Annotated[str, Field(pattern=r"^v=0", max_length=20_000)]
+
+
+class ToolCall(BaseModel):
+    name: Annotated[str, Field(max_length=40)]
+    args: dict[str, Any]
+
+
+class CallEnd(BaseModel):
+    id: UUID
+    transcript: Annotated[list[voice.Said], Field(max_length=400)]
 
 
 class Approval(BaseModel):
@@ -165,6 +182,23 @@ def approve(token: str, body: Approval) -> dict[str, Any]:
 @customer.post("/changes")
 def changes(token: str, body: Note) -> dict[str, Any]:
     return customer_view(projects.ask_changes(token, body.text))
+
+
+@customer.post("/voice", dependencies=[limit("voice", 6, 3600)])
+def start_voice(token: str, body: Offer) -> dict[str, Any]:
+    return voice.start(token, body.sdp)
+
+
+@customer.post("/voice/tool")
+def voice_tool(token: str, body: ToolCall) -> dict[str, Any]:
+    row, result = voice.run_tool(token, body.name, body.args)
+    return {"project": customer_view(row), "result": result}
+
+
+@customer.post("/voice/end")
+def end_voice(token: str, body: CallEnd) -> dict[str, bool]:
+    voice.end(token, body.id, body.transcript)
+    return {"ok": True}
 
 
 # ---------- owner ----------

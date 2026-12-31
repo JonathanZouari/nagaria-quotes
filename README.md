@@ -21,7 +21,7 @@ Work on `dev`, check it on the development site, then merge into `main`.
 
 | Service | Variables |
 |---|---|
-| backend | `DATABASE_URL`, `OWNER_PASSWORD` (login to `/admin`), `SESSION_SECRET`, `PORT` |
+| backend | `DATABASE_URL`, `OWNER_PASSWORD` (login to `/admin`), `SESSION_SECRET`, `PORT`, and for the voice agent `OPENAI_API_KEY` (empty: the agent is not shown) and `VOICE_MONTHLY_MINUTES` (default 300; one day may use a fifth of it) |
 | frontend | `BACKEND_URL` (private address of the backend), `PORT` |
 
 ## Run locally

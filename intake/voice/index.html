@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>אפיון הסוכן הקולי</title>
+<meta name="claude:search" content="Hebrew right-to-left multiple-choice questionnaire for deciding how a voice agent will work on a wardrobe-planning site. Seven questions compare three OpenAI voice approaches, then the model, microphone, conversation style, permissions, time limit and voice; each option is drawn, with a pro and a con, a text box and a microphone. A small picture of the site follows the answers. Olive, oak and sand colours. Also: voice assistant spec, survey.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header><div class="in top">
+<div><h1>איך הסוכן הקולי יעבוד?</h1>
+<p>7 שאלות. קודם שלוש הדרכים ש־OpenAI מציעה, ואז השיחה עצמה. אפשר לבחור, להקליד או לדבר.</p>
+<p id="nomicnote" hidden>הדפדפן הזה לא תומך בהקלטה. כדי לדבר במקום להקליד, פתחו את הדף ב־Chrome.</p></div>
+<div class="demo"><div id="model"></div><p><span>ציור לדוגמה, לא סוכן שעובד</span></p></div>
+</div></header>
+<nav aria-label="מעבר בין שאלות"><div id="tape" class="in"></div>
+<div id="bar" class="in"><span id="count"></span><span id="status" role="status">טוען תשובות…</span></div></nav>
+<main id="questions" class="in"></main>
+<section class="in"><h2>מה כבר סגור</h2><ul class="set">
+<li>הסוכן מדבר עברית, ואומר בתחילת השיחה שהוא אוטומטי.</li>
+<li>כל מה שנאמר מופיע גם בכתב, ואפשר לתכנן הכול בלי קול.</li>
+<li>הנגרייה שומרת תמלול וסיכום, לא הקלטה.</li>
+<li>OpenAI לא מאמנת על השיחות כברירת מחדל, אבל עשויה לשמור אותן עד 30 יום כדי לאתר שימוש לרעה. הלקוח יקבל על כך הודעה לפני שמתחילים.</li>
+<li>המפתח של OpenAI נשאר בשרת ולא מגיע לדפדפן.</li>
+<li>הסוכן עולה קודם לאתר הפיתוח. לאתר האמיתי רק כשתבקשו.</li></ul></section>
+<footer><div class="in">
+<h2>סיימתם?</h2>
+<p>חזרו לשיחה עם Claude וכתבו "סיימתי סוכן". אם למעלה כתוב שהתשובות נשמרו רק בדפדפן, העתיקו אותן מכאן והדביקו בשיחה.</p>
+<button id="copy" type="button">העתקת כל התשובות</button> <span id="copied" role="status"></span>
+<textarea id="out" readonly hidden aria-label="כל התשובות כטקסט"></textarea>
+</div></footer>
+<script src="questions.js"></script>
+<script src="mock.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
