@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: # two parts, because one server accepts 10 new requests an hour
-        tests: [voice clothes board, access catalog cat.spec flow light]
+        tests: [voice clothes board, access catalog cat.spec flow light picture]
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55422/postgres?options=-crole%3Dnagaria_dev%20-csearch_path%3Ddev
       OWNER_PASSWORD: only-for-this-run

@@ -201,9 +201,10 @@ export function createView() {
     shine();
     floor.visible = !mode.hero || s < 0.1 || s > 0.92;
   }
-  function render() {
-    const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
-    const pr = Math.min(2, devicePixelRatio || 1); if (el.width !== Math.floor(w * pr) || el.height !== Math.floor(h * pr)) { R.setPixelRatio(pr); R.setSize(w, h, false); }
+  let seen = [1, 1]; // the size last drawn, which project() answers in
+  function render(w = host.clientWidth, h = host.clientHeight, pr = Math.min(2, devicePixelRatio || 1)) {
+    if (!w || !h) return; seen = [w, h];
+    if (el.width !== Math.floor(w * pr) || el.height !== Math.floor(h * pr)) { R.setPixelRatio(pr); R.setSize(w, h, false); }
     pose(); cam.aspect = w / h;
     const a = mode.hero ? -(56 - 34 * s) * Math.PI / 180 : -az, tan = Math.tan(cam.fov * Math.PI / 360), side = mode.hero && w > 900 ? 0.19 : 0;
     const out = swings() ? (1 - door) * info.W / info.G.doorCount : 0; // open doors need room, to the sides and in front
@@ -213,10 +214,10 @@ export function createView() {
     cam.position.set(Math.sin(a) * dist, dist * (mode.hero ? 0.3 : 0.13), Math.cos(a) * dist);
     cam.lookAt(0, mode.hero ? -0.1 - 0.08 * wide : -0.06 * info.H, mode.hero ? 0.55 * ease(clamp(1 - Math.abs(s - 0.52) / 0.42)) : 0);
     side ? cam.setViewOffset(w, h, side * w, 0, w, h) : cam.clearViewOffset(); cam.updateProjectionMatrix();
-    R.render(scene, cam); mode.after?.(project);
+    R.render(scene, cam);
   }
   const v3 = new T.Vector3();
-  const project = (x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * host.clientWidth, (1 - v3.y) / 2 * host.clientHeight]; };
+  const project = (x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * seen[0], (1 - v3.y) / 2 * seen[1]]; };
   const near = (a, b) => Math.abs(a - b) < 0.0005;
   let last = 0, blinked = false;
   (function loop(now = 0) {
@@ -231,7 +232,7 @@ export function createView() {
       if (!still || !eye || !blinked) dirty = true; // without motion only the eye changes, once each way
       blinked = eye; if (!eye) { wokeAt = null; el.dataset.awake = '0'; }
     }
-    if (dirty) { dirty = false; render(); }
+    if (dirty) { dirty = false; render(); mode.after?.(project); }
   })();
   let drag = null, moved = 0;
   el.addEventListener('pointerdown', (e) => { if (mode.hero) return; drag = e.clientX; moved = 0; el.setPointerCapture(e.pointerId); });
@@ -253,6 +254,8 @@ export function createView() {
   return {
     mount(h, m) { if (host) ro.unobserve(host); host = h; mode = m; h.prepend(el); ro.observe(h); el.style.pointerEvents = m.hero ? 'none' : ''; el.tabIndex = m.hero ? -1 : 0; azT = az = m.az ?? 0.5; zoomT = zoom = 1; doorT = door = m.doors ?? 1; litT = lit = 0; leftT = left = 1; spot = wokeAt = null; dressed = false; dirty = true; },
     update(G, tone, clothes, label) { build(G, tone, clothes); settle(G, clothes); el.setAttribute('aria-label', label + (spot ? ' על אחד המדפים ישן חתול ג׳ינג׳י. כשרואים את הפנים, Enter מעיר אותו.' : '')); dirty = true; },
+    /** Draws the whole wardrobe once at w by h pixels and hands it to `use` at once. The next frame is back at the screen's size. */
+    picture(w, h, use) { const z = zoom; zoom = 1; render(w, h, 1); zoom = z; dirty = true; use(el, project); },
     turn(a) { azT = a; }, doors(v) { doorT = v; },
     /** Shelf lighting in one of ROOMS, or null for daylight. */
     light(room) { litT = room ? 1 : 0; leftT = room ? ROOMS[room].left : 1; }, get info() { return info; }, get scroll() { return s; } };
