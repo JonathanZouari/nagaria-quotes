@@ -70,6 +70,11 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{f
 textarea{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px 12px;width:100%;min-height:88px;resize:vertical}
 .busy{cursor:progress}.link{word-break:break-all;direction:ltr;text-align:start;background:var(--soft);padding:10px 12px;border-radius:6px}
 .queue li{padding:0}.queue li a{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:12px 10px;text-decoration:none}.queue li a:hover{background:var(--bg)}
+/* owner board */
+.kanban{padding:28px clamp(16px,3vw,44px);display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+#cols{display:grid;grid-template-columns:repeat(6,minmax(11rem,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
+.col{background:var(--soft);border-radius:10px;padding:12px 10px;min-height:14rem}.col h2.h3{font-size:1.0625rem}.col ul{list-style:none;padding:0;margin-top:10px;display:grid;gap:8px}
+.card{display:grid;gap:2px;justify-items:start;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px;text-decoration:none;cursor:grab}.card:hover{border-color:var(--ink)}.card.stuck{border:2px solid var(--warn)}
 /* accessibility */
 html{scroll-padding:80px 0 90px}:root{--foot:48px}
 [data-size="1"]{font-size:125%}[data-size="2"]{font-size:150%}

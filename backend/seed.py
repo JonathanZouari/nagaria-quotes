@@ -84,6 +84,7 @@ def _add(c: Customer, phone: str) -> None:
         projects.request_call(token, c.call)
     db.query("""update projects set created_at = created_at - %(h)s * interval '1 hour', consent_at = consent_at - %(h)s * interval '1 hour',
                   updated_at = updated_at - %(w)s * interval '1 hour', waiting_since = waiting_since - %(w)s * interval '1 hour',
+                  status_since = status_since - %(w)s * interval '1 hour',
                   sent_at = sent_at - (%(h)s + %(w)s) / 2 * interval '1 hour'
                 where id = %(id)s""", {"h": c.hours, "w": c.waited, "id": id})
 

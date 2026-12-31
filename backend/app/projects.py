@@ -63,7 +63,8 @@ def by_id(id: UUID) -> Row:
 
 def listing() -> list[Row]:
     # shortcut: the newest 500; add paging when the shop passes that.
-    return query("""select id, name, status, design, call_reason, waiting_since, created_at
+    return query("""select id, name, status, design, call_reason, waiting_since, created_at,
+                      coalesce(status_since, updated_at) as status_since, status_since is null as status_since_estimated
                     from projects order by created_at desc limit 500""")
 
 

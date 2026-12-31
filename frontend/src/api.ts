@@ -24,7 +24,7 @@ export interface OwnerProject extends Drawing {
   talks: { started_at: string; transcript: { who: 'me' | 'agent'; text: string }[] }[];
   lines: Line[] | null; sums: { cost: number; profit: number; vat: number; total: number } | null; gap: number | null;
 }
-export interface QueueRow { id: string; name: string; status: Status; call_reason: string; waiting_since: string | null; created_at: string; width: number }
+export interface QueueRow { id: string; name: string; status: Status; call_reason: string; waiting_since: string | null; created_at: string; width: number; status_since: string; status_since_estimated: boolean }
 export interface Setting { key: string; label: string; unit: string; value: number | null }
 
 export class ApiError extends Error { constructor(message: string, readonly status: number) { super(message); } }
