@@ -1,6 +1,7 @@
 import { isStill, setAccess } from './access';
 import { api, ApiError } from './api';
 import { showMistakes } from './errors';
+import { img, pictureOf, type Look } from './pictures';
 import { $, esc, go, mount, nav, toast, val, type Handlers } from './ui';
 
 /* The wardrobe that comes apart: 240 × 240 × 60, 26 parts. */
@@ -20,6 +21,11 @@ const STOPS: [number, string][] = [
   [0.92, '<h2>ואז מרכיבים, אצלכם בבית</h2>'],
   [2, `<h2>עכשיו הארון שלכם</h2>${CTA}`]];
 const STEPS = [['מתכננים', 'בוחרים מידות, דלתות, גוון וחלוקה, ורואים את הארון בתלת־ממד.'], ['רואים טווח מחיר', 'הטווח מתעדכן עם כל שינוי.'], ['הנגר בודק ומאשר', 'מודדים אצלכם בבית, ואז מקבלים מחיר סופי.']];
+const IDEAS: [string, Look, string, string][] = [
+  ['classic', 'open', 'תלייה, מדפים ומגירות', 'ארון אלון פתוח: חולצות תלויות משני הצדדים, מדפים עם בגדים מקופלים באמצע ושתי מגירות'],
+  ['lacquer', 'closed', 'חזית חלקה, צבועה בתנור', 'ארון רחב וסגור בגוון ירוק עשן, עם שמונה דלתות וידיות כהות'],
+  ['kids', 'open', 'ארון לחדר ילדים', 'ארון לבן פתוח: תלייה בצד אחד, ומדפים ושתי מגירות נמוכות בצד השני'],
+  ['sliding', 'closed', 'דלתות הזזה, לקיר ארוך', 'ארון רחב בגוון אגוז עם שלוש דלתות הזזה סגורות']];
 export const PRIVACY = 'השם, הטלפון, הכתובת ופרטי הארון נשמרים אצל הנגרייה כדי להכין הצעת מחיר וליצור קשר. כל מי שיש לו את הקישור האישי שלכם יכול לראות את התכנון. אפשר לבקש מהנגרייה למחוק את הפרטים.';
 
 export function home(): Handlers {
@@ -27,6 +33,7 @@ export function home(): Handlers {
   $('#app').innerHTML = `<section id="hero"><div id="pin"><div class="in"><div id="say">${STOPS.map(([, h]) => `<div>${h}</div>`).join('')}</div><a id="skip" href="#start">דילוג לתכנון</a><button type="button" id="still"></button></div><div id="prog"><i></i></div></div></section>
 <section class="in parts"><h2>ממה בנוי הארון</h2><ul>${STOPS.slice(1, 5).map(([, h]) => `<li>${h.replace(/h2>/g, 'h3>')}</li>`).join('')}</ul></section>
 <section class="in steps">${STEPS.map(([a, b]) => `<div><h3>${a}</h3><p>${b}</p></div>`).join('')}</section>
+<section class="in ideas"><h2>רעיונות לארון שלכם</h2><ul>${IDEAS.map(([id, look, title, alt]) => [pictureOf(id, look), title, alt]).filter(([src]) => src).map(([src, title, alt]) => `<li><figure>${img(src!, alt!)}<figcaption>${title}</figcaption></figure></li>`).join('')}</ul><p class="small muted">הדמיות ממוחשבות של דגמים מהקטלוג, לא צילומים. הבגדים להמחשה בלבד.</p><a class="btn" href="/catalog">לכל הדגמים והמחירים</a></section>
 <section class="start" id="start"><div class="in"><h2>מתחילים מהקיר שלכם</h2><form id="begin">
 <label class="f">שם<input id="name" autocomplete="name" required minlength="2" maxlength="80"></label>
 <label class="f">טלפון<input id="phone" type="tel" autocomplete="tel" required maxlength="40" dir="ltr" style="text-align:right"></label>

@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "e2e": "playwright test",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "pictures": "node scripts/pictures.mjs"
   },
   "dependencies": {
     "qrcode": "1.5.4",

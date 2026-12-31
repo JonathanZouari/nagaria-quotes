@@ -1,4 +1,5 @@
 import { api, type CatalogModel, type Geometry } from './api';
+import { img, LOOKS, pictureOf, type Look } from './pictures';
 import { $, announce, cm, DOORS, esc, FINISHES, MATERIALS, nav, range, samePage, toast, type Handlers } from './ui';
 import { TONES } from './view3d.js';
 
@@ -15,6 +16,13 @@ function front(g: Geometry, tone: string, box = { w: g.width, h: g.height }) {
     return `<rect x="${x + inset}" y="${y0 + inset}" width="${g.doorWidth - 2 * inset}" height="${g.height - 2 * inset}"/>${handle}`;
   }).join('');
   return `<svg class="front" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><g fill="${TONES[tone as keyof typeof TONES].c}" stroke="currentColor" stroke-width="8">${doors}</g></svg>`;
+}
+
+const altOf = (m: CatalogModel, look: Look) => `הדמיה של ${m.name}: ${LOOKS[look][1]}`;
+/** The model's pictures with a button for each, or the flat drawing when it has none. */
+function pictures(m: CatalogModel) {
+  const src = pictureOf(m.id, 'open'); if (!src) return front(m.geometry, m.design.tone);
+  return `${img(src, esc(altOf(m, 'open')))}<div class="seg looks" role="group" aria-label="${esc(`תמונות של ${m.name}`)}">${(Object.keys(LOOKS) as Look[]).filter((k) => pictureOf(m.id, k)).map((k) => `<button type="button" data-look="${k}" aria-pressed="${k === 'open'}">${LOOKS[k][0]}</button>`).join('')}</div>`;
 }
 
 const yes = (b: boolean) => (b ? 'כן' : 'לא');
@@ -50,12 +58,12 @@ export async function catalog(): Promise<Handlers> {
   models = loaded; picked = []; onlyDiff = false;
   nav('<a href="/catalog" aria-current="page">קטלוג דגמים</a><a class="end" href="/#start">מתחילים לתכנן</a>');
   $('#app').innerHTML = `<div class="in cat"><h1>קטלוג דגמים</h1><p class="muted">בוחרים 2 או 3 דגמים ומשווים ביניהם: מידות, חומר, דלתות ומחיר. השורות שבהן הדגמים שונים מודגשות.</p>
-<ul class="models">${models.map((m) => `<li class="model" id="model-${esc(m.id)}">${front(m.geometry, m.design.tone)}<h2 class="h3">${esc(m.name)}</h2><p>${esc(m.blurb)}</p>
+<ul class="models">${models.map((m) => `<li class="model" id="model-${esc(m.id)}">${pictures(m)}<h2 class="h3">${esc(m.name)}</h2><p>${esc(m.blurb)}</p>
 <p class="small muted">רוחב ${cm(m.design.width)}, גובה ${cm(m.design.height)}, עומק ${cm(m.design.depth)} ס״מ</p><p><b>${range(m)}</b></p>
 <label class="chk"><input type="checkbox" data-pick="${esc(m.id)}">להשוואה<span class="sr">: ${esc(m.name)}</span></label></li>`).join('')}</ul>
 <div class="cmpbar" role="region" aria-label="השוואה"><span id="picked"></span><button type="button" class="go" id="compare">השוואה</button></div>
 <section id="cmp" hidden></section>
-<p class="small muted">המחירים הם טווח כולל מע״מ, הובלה והתקנה. המחיר הסופי נקבע אחרי מדידה ואישור הנגר.</p></div>`;
+<p class="small muted">המחירים הם טווח כולל מע״מ, הובלה והתקנה. המחיר הסופי נקבע אחרי מדידה ואישור הנגר.</p><p class="small muted">התמונות הן הדמיות ממוחשבות ולא צילומים. הבגדים והתאורה להמחשה בלבד, ואינם כלולים במחיר.</p></div>`;
   bar();
   return {
     change(e) {
@@ -69,7 +77,11 @@ export async function catalog(): Promise<Handlers> {
     },
     click(e) {
       const b = (e.target as HTMLElement).closest('button'); if (!b) return;
-      if (b.id === 'compare') { if (picked.length < 2) { toast('בחרו לפחות 2 דגמים להשוואה.'); return; } table(true); }
+      if (b.dataset.look) {
+        const look = b.dataset.look as Look, li = b.closest<HTMLElement>('.model')!, m = models.find((x) => `model-${x.id}` === li.id)!, pic = li.querySelector('img')!;
+        pic.src = pictureOf(m.id, look)!; pic.alt = altOf(m, look);
+        li.querySelectorAll('[data-look]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      } else if (b.id === 'compare') { if (picked.length < 2) { toast('בחרו לפחות 2 דגמים להשוואה.'); return; } table(true); }
       else if (b.dataset.remove) { const box = $<HTMLInputElement>(`[data-pick="${b.dataset.remove}"]`); box.checked = false; box.dispatchEvent(new Event('change', { bubbles: true })); ($('#cmp').hidden ? $('#compare') : $('#cmp h2')).focus(); }
     },
   };

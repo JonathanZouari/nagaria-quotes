@@ -98,8 +98,17 @@ cd frontend && BASE_URL=http://localhost:5180 OWNER_PASSWORD=... npm run e2e   #
 ```
 
 One server accepts 10 new requests an hour and the browser tests make more, so run them in two parts and restart the backend between them:
-`npm run e2e -- voice clothes board`, then `npm run e2e -- access catalog flow light`.
+`npm run e2e -- voice clothes board`, then `npm run e2e -- access catalog flow light pictures`.
 GitHub runs everything on each pull request (`.github/workflows/test.yml`).
+
+## Pictures of the catalog models
+
+`frontend/src/pictures` holds three pictures of each model, drawn from the site's own 3D. After adding or changing a model in
+`backend/app/catalog.py`, or changing how the wardrobe looks, draw them again with the app running locally:
+
+```bash
+cd frontend && BASE_URL=http://localhost:5180 npm run pictures      # add `-- <model id>` for one model
+```
 
 ## Good to know
 
