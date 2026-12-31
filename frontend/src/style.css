@@ -47,6 +47,8 @@ label.f{display:grid;gap:5px;font-weight:600}
 .tools{position:absolute;top:16px;inset-inline:16px;display:flex;flex-wrap:wrap;gap:8px;z-index:2;pointer-events:none}.tools button{pointer-events:auto;font-size:1rem;min-height:44px;padding:6px 14px}.tools .undo{margin-inline-start:auto}
 #light svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#light[aria-pressed=true]{background:var(--main);color:var(--on);border-color:var(--main)}
 #room{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:4px 14px}#room[hidden]{display:none}#room input{width:7.5rem;min-height:34px;padding:0;border:0;background:none;accent-color:var(--main)}#room label{min-width:8.6rem}#room small{font-size:0.9375rem}
+#person{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:var(--surface);border-top:1px solid var(--line);padding:6px 20px}#person[hidden]{display:none}#person input{width:5.5rem}
+.dims .high polygon{fill:url(#stripes);stroke:#a3291d;stroke-width:1.5}#stripes rect{fill:#fbe3df}#stripes path{stroke:#a3291d;stroke-width:6}.dims .high>rect{fill:#a3291d}.dims .high text{fill:#fff;font-size:0.875rem}
 .stage{transition:background-color .6s}.stage[data-room=dusk]{background:#a5a48d}.stage[data-room=evening]{background:#4b5042}.stage[data-room=night]{background:#1b1f17}
 .stage[data-room=dusk] .dims{--soft:#a5a48d;--err:#6e150b}.stage[data-room=evening] .dims{--soft:#4b5042;--ink:#f4f1e6;--err:#ffc9c2}.stage[data-room=night] .dims{--soft:#1b1f17;--ink:#f4f1e6;--err:#ffb3ab}
 .dims{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.dims path{stroke:var(--ink);stroke-width:1.2;fill:none}.dims rect{fill:var(--soft)}.dims text{font:600 1rem Assistant,Arial;fill:var(--ink);text-anchor:middle;dominant-baseline:central;direction:rtl}.dims .hot path{stroke:var(--err);stroke-width:3}.dims .hot text{fill:var(--err)}
@@ -106,7 +108,7 @@ html:not([data-still]) .parts{position:absolute;width:1px;height:1px;overflow:hi
 /* The page keeps its name for screen readers after its words fade out. */
 #say h1{visibility:visible}
 /* voice agent */
-#right{grid-template-rows:minmax(0,1fr) auto}
+#right{grid-template-rows:minmax(0,1fr);grid-auto-rows:auto}
 #talk{background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;padding:12px 20px;align-items:center;z-index:3}
 #talk [hidden]{display:none}#talk figure{margin:0;text-align:center;font-size:0.875rem;line-height:1.3}.face{width:84px;height:84px;display:block;margin:auto}
 #talk .body{display:grid;gap:8px}#talk .row{gap:8px}#talk button:not(.size){min-height:44px;padding:5px 14px;font-size:1rem}#talk-state{font-weight:600}#talk-state.bad{color:var(--err)}#talk-text{flex:1 1 12rem;width:auto}#talk-type{flex-wrap:nowrap}
