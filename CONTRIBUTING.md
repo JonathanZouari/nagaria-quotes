@@ -51,9 +51,10 @@ cd frontend && BACKEND_URL=http://localhost:8010 npm run dev -- --port 5180
    cd frontend && npm run build && npm test
    export BASE_URL=http://localhost:5180 OWNER_PASSWORD=<הסיסמה שלכם>
    npm run e2e -- voice clothes board
-   npm run e2e -- access catalog flow light                 # לפני החלק השני מפעילים מחדש את ה־backend
+   npm run e2e -- access catalog flow light                 # לפני כל חלק נוסף מפעילים מחדש את ה־backend
+   npm run e2e -- phone
    ```
-   השרת מקבל 10 פניות חדשות בשעה, ולכן בדיקות הדפדפן רצות בשני חלקים.
+   השרת מקבל 10 פניות חדשות בשעה, ולכן בדיקות הדפדפן רצות בשלושה חלקים.
 5. commit עם רשומה ב־`agent-log/`, ואז push ו־PR **אל `dev`**:
    ```bash
    git push -u origin HEAD

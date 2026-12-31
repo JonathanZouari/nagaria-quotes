@@ -59,6 +59,7 @@ test('planning is described, announced and keeps the keyboard in place', async (
   await page.focus('[data-fix]'); await page.keyboard.press('Enter'); await expect(page.locator('#depth')).toHaveValue('70'); expect(await focused(page)).toBe('panel');
   await page.click('#access-open'); await page.click('[data-size="2"]'); await page.keyboard.press('Escape');
   for (const width of [1920, 1024, 360]) { await page.setViewportSize({ width, height: 800 }); expect(await overflow(page), `plan at ${width}`).toBeLessThanOrEqual(0); }
+  await page.click('#tabs [data-tab="4"]'); // at 360 the button walks through the tabs, and leads on from the last one
   await page.click('#next'); await expect(page.locator('#app h1')).toBeFocused(); await expect(page).toHaveTitle(/עוד כמה פרטים/);
   await page.fill('#floor', '99'); await page.click('.side .go'); await expect(page.locator('#floor-error')).toContainText('בין -2 ל־60');
 });

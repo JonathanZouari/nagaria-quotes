@@ -1,6 +1,7 @@
 import { api, type Action, type CustomerProject, type Design } from './api';
 import { isStill } from './access';
 import { PRIVACY } from './home';
+import { EXTRAS, keepTalking, mountPhone, NOA, openCell, openQuick, paint as paintPhone, SHEET_TOP, walk } from './phone';
 import { $, announce, arrive, clothesPref, clothesShown, cm, dl, DOORS, draw, esc, facts, FINISHES, inside, issueNotes, MATERIALS, money, mount, nav, range, samePage, setClothes, toast, val, view, type Handlers } from './ui';
 import { ROOMS, TONES } from './view3d.js';
 import { mountVoice, stopVoice, tellVoice } from './voice';
@@ -159,7 +160,7 @@ function panel() {
 <section><h2 class="h3">חלוקה פנימית</h2>${num('count', 'תאים', d.sections.length)}${notes(/^(span|narrow|full)/)}
 ${d.sections.map((s, i) => `<div class="cell${cell === i ? ' on' : ''}" id="cell${i}" role="group" aria-labelledby="cellname${i}"><b id="cellname${i}">תא ${i + 1}${i ? '' : ' (מימין)'}</b><label class="chk"><input type="checkbox" id="rod${i}" ${s.rod ? 'checked' : ''}>תלייה</label>${num('shelves' + i, 'מדפים', s.shelves)}${num('drawers' + i, 'מגירות', s.drawers)}</div>`).join('')}</section>
 <section style="border:0"><h2 class="h3">פרזול</h2><label class="chk"><input type="checkbox" id="softClose" ${d.softClose ? 'checked' : ''}>טריקה שקטה לדלתות ולמגירות</label><label class="chk"><input type="checkbox" id="thickShelves" ${d.thickShelves ? 'checked' : ''}>מדפים מחוזקים</label></section>`;
-  p.scrollTop = top;
+  p.scrollTop = top; paintPhone();
   // The button that was pressed is a new element now. One that is gone, such as a fix that worked, hands over to the panel.
   if (had) ((key ? p.querySelector<HTMLElement>(`[data-${key}="${focused!.dataset[key]}"]`) : id ? document.getElementById(id) : null) ?? p).focus({ preventScroll: true });
 }
@@ -178,7 +179,7 @@ function dims(project: (x: number, y: number, z: number) => [number, number]) {
   }).join('');
 }
 function plan(): Handlers {
-  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="undo" class="undo">ביטול פעולה</button></div></div></div><div id="pricebar"><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
+  $('#app').innerHTML = `<div class="plan"><h1 class="sr">תכנון הארון</h1><div id="sheet">${SHEET_TOP}<div id="panel" tabindex="-1" role="region" aria-label="אפשרויות הארון"></div></div><div id="right"><div class="stage" id="stage"><svg class="dims" aria-hidden="true"></svg><div class="tools"><button type="button" data-turn="0">מלפנים</button><button type="button" data-turn=".5">בזווית</button><button type="button" id="doors"></button><button type="button" id="clothes"></button><button type="button" id="light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 9H4zM12 13v7M8 20h8"/></svg>תאורה</button><div id="room" hidden><label for="dark">החדר: <b id="roomname"></b></label><input type="range" id="dark" min="0" max="2" step="1" value="1"><small id="lightnote">להמחשה, לא כלול במחיר</small></div><button type="button" id="undo" class="undo">ביטול פעולה</button><button type="button" id="closer" class="phone">הגדלה</button><button type="button" id="center" class="phone">מרכוז</button>${EXTRAS}</div></div></div>${NOA}<div id="pricebar"><button type="button" class="btn phone" id="prev">הקודם</button><span>טווח מחיר</span><strong></strong><span class="small">כולל מע״מ. סופי אחרי מדידה ואישור הנגר</span><button type="button" class="btn" id="next">לסיכום</button></div></div>`;
   const setDoors = (v: number) => { doors = v; view?.doors(v); $('#doors').textContent = v ? 'הצגת הפנים' : 'עם דלתות'; };
   const clothesText = () => { $('#clothes').textContent = clothesShown() ? 'הסתרת בגדים' : 'הצגת בגדים'; };
   /* Only a picture: it is never saved, sent or priced. */
@@ -189,8 +190,8 @@ function plan(): Handlers {
     if (on) $('#stage').dataset.room = room; else delete $('#stage').dataset.room;
     view?.light(on ? room : null);
   };
-  mount($('#stage'), { doors, swing: true, az: 0.5, zoom: true, after: dims, pick: (i: number) => { cell = i; panel(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P, clothesPref());
-  typing = ''; setDoors(doors); setLight(false); clothesText(); $('#clothes').hidden = !view; panel(); voice('#right');
+  mount($('#stage'), { doors, swing: true, az: 0.5, zoom: true, after: dims, hold: openQuick, pick: (i: number) => { cell = i; panel(); openCell(); $('#cell' + i).scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' }); } }, P, clothesPref());
+  typing = ''; setDoors(doors); setLight(false); clothesText(); $('#clothes').hidden = !view; mountPhone((i) => P.design.sections[i]); panel(); voice('#right'); keepTalking(); paintPhone();
   $('#dark').addEventListener('input', () => setLight(true));
   $('#panel').addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if ('num' in t.dataset) typing = t.id; });
   $('#panel').addEventListener('focusin', (e) => {
@@ -206,12 +207,16 @@ function plan(): Handlers {
       else if (D.set) { const [k, v] = D.set.split(':'); if (k === 'doors') setDoors(1); void change(() => ({ type: 'set', patch: { [k]: v } })); }
       else if (D.tone) { setDoors(1); void change(() => ({ type: 'set', patch: { tone: D.tone! } })); }
       else if (D.fix) { const [i, j] = D.fix.split(':').map(Number), { action } = P.issues[i].fixes[j]; void change(() => action); }
+      else if (D.rod) { const i = +D.rod; void change(() => ({ type: 'section', index: i, patch: { rod: !P.design.sections[i].rod } })); }
       else if (D.turn) view?.turn(+D.turn);
+      else if (b.id === 'closer') view?.closer();
+      else if (b.id === 'center') view?.home();
+      else if (b.id === 'prev') walk(-1);
       else if (b.id === 'doors') setDoors(doors ? 0 : 1);
       else if (b.id === 'clothes') { setClothes(!clothesShown(), P); clothesText(); }
       else if (b.id === 'light') { const on = b.getAttribute('aria-pressed') !== 'true'; setLight(on); if (on) announce('להמחשה, לא כלול במחיר'); }
       else if (b.id === 'undo' && past.length) void undoLast();
-      else if (b.id === 'next') void line.then(() => { if (error) toast(error.text); else show(summary); });
+      else if (b.id === 'next' && !walk(1)) void line.then(() => { if (error) toast(error.text); else show(summary); });
     },
     change(e) {
       const t = e.target as HTMLInputElement;
