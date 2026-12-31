@@ -15,8 +15,8 @@ test('planning by voice, up to the summary', async ({ page }) => {
   expect(heard.width_cm).toBe('270'); await expect(width).toHaveValue('270');
   await say(page, 'a1', 'רשמתי רוחב 270 סנטימטר. מה הגובה?');
   await emit(page, { type: 'conversation.item.input_audio_transcription.completed', item_id: 'u1', transcript: 'שניים שבעים <b>' });
-  await expect(log.locator('p').first()).toContainText('שניים שבעים <b>'); await expect(page.locator('#man-say')).toContainText('רשמתי'); // his words are above the wardrobe, the customer's stay below
-  await expect(page.locator('#talk-state')).toHaveText('מדבר');
+  await expect(log.locator('p').first()).toContainText('שניים שבעים <b>'); await expect(page.locator('#man-say')).toContainText('רשמתי'); // her words are above the wardrobe, the customer's stay below
+  await expect(page.locator('#talk-state')).toHaveText('מדברת');
   if (process.env.SHOTS) { await page.waitForTimeout(900); await page.screenshot({ path: `${process.env.SHOTS}/voice.png` }); }
   await page.focus('#talk-hush'); await page.keyboard.press('Enter'); await expect(page.locator('#talk-text')).toBeFocused(); expect((await fake(page)).sent.at(-1)!.type).toBe('output_audio_buffer.clear');
   await page.locator('#man-say').getByRole('button', { name: /270/ }).click(); await expect(width).toBeFocused();
@@ -70,7 +70,7 @@ test('two quick undos never bring back the default wardrobe', async ({ page }) =
   await page.waitForTimeout(500); await page.reload(); await expect(page.locator('#width')).toHaveValue('300');
 });
 
-test('he stays quiet while the customer speaks, and says when an answer failed', async ({ page }) => {
+test('she stays quiet while the customer speaks, and says when an answer failed', async ({ page }) => {
   await open(page); await page.click('#talk-go'); await page.click('#talk-go'); await expect(page.locator('#talk-time')).toBeVisible();
   await emit(page, { type: 'response.done', response: { output: [] } }, { type: 'input_audio_buffer.speech_started' });
   const creates = async () => (await fake(page)).sent.filter((e) => e.type === 'response.create').length, before = await creates();

@@ -1,23 +1,23 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ask, emit, open, say } from './agent';
 
-/* The carpenter beside the wardrobe. canvas[data-act] names what he is doing now. */
+/* Noam, the carpenter beside the wardrobe, shows what Noa talks about. canvas[data-act] names what he is doing now. */
 const man = (page: Page) => page.locator('canvas.man3d');
 const does = (page: Page, act: string) => expect(man(page)).toHaveAttribute('data-act', act);
 const begin = async (page: Page) => { await page.click('#talk-go'); await page.click('#talk-go'); await expect(page.locator('#talk-time')).toBeVisible(); await emit(page, { type: 'response.done', response: { output: [] } }); };
-/** Space between his words and the top of the wardrobe, in pixels. */
+/** Space between her words and the top of the wardrobe, in pixels. */
 const gap = (page: Page) => page.evaluate(() => { const top = document.querySelectorAll('.dims path')[1].getAttribute('d')!.match(/-?[\d.]+/g)!.map(Number), stage = document.getElementById('stage')!.getBoundingClientRect(); return Math.round(stage.y + Math.min(top[1], top[3]) - document.getElementById('man-say')!.getBoundingClientRect().bottom); });
 
-test('he waves, writes, thinks, knocks, points and shows a size', async ({ page }) => {
+test('he waves, and while Noa talks he writes, thinks, knocks, points and shows a size', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
   await open(page); await does(page, 'wave'); await does(page, 'rest');
-  await expect(page.locator('#man-foot #talk-go')).toHaveText('אפשר לדבר איתי'); await expect(page.locator('#man-foot')).toContainText('סוכן אוטומטי'); await expect(page.locator('#talk')).toBeHidden();
+  await expect(page.locator('#man-foot')).toContainText('נועם, נגר ממוחשב'); await expect(page.locator('#talk figure')).toContainText('נועה'); await expect(page.locator('#talk figure')).toContainText('סוכנת אוטומטית');
   await begin(page); await does(page, 'listen');
   await emit(page, { type: 'input_audio_buffer.speech_started' }); await does(page, 'write');
   await emit(page, { type: 'response.created' }); await does(page, 'think');
   await ask(page, 'update_section', { section: 1, drawers: 3 }); await does(page, 'snap');
   // His light ends inside the frame of the drawers, and three lines of words stay above the wardrobe although the camera is close.
-  await say(page, 'a1', 'במגירות בתא הימני יש עכשיו מקום לשלוש ערימות של לבנים, וגם לגרביים ולחגורות. ' + 'אפשר לספר לי עוד קצת על מה שחשוב לכם שיהיה קרוב ליד בכל בוקר, ומה פחות דחוף ויכול לחכות למעלה. '.repeat(2)); await does(page, 'point');
+  await say(page, 'a1', 'במגירות בתא הימני יש עכשיו מקום לשלוש ערימות של לבנים, וגם לגרביים ולחגורות. ' + 'אפשר לספר לי עוד קצת על מה שחשוב לכם שיהיה קרוב ליד בכל בוקר, ומה פחות דחוף ויכול לחכות למעלה. '.repeat(2)); await does(page, 'point'); await expect(page.locator('#man-say')).toHaveText(/^נועה: במגירות/);
   await expect(page.locator('#beam path').first()).toHaveAttribute('d', /^M/); await expect(page.locator('canvas.gl')).not.toHaveAttribute('data-ghost', /./); await page.waitForTimeout(2200);
   const end = await page.locator('#beam path').first().evaluate((p) => { const n = p.getAttribute('d')!.match(/-?[\d.]+/g)!.map(Number), [x1, , x2] = document.querySelector('.dims path')!.getAttribute('d')!.match(/-?[\d.]+/g)!.map(Number); return { from: n[0], at: (n[2] - x1) / (x2 - x1), left: x1 }; });
   expect(end.from).toBeLessThan(end.left); expect(end.at).toBeGreaterThan(0.66); expect(end.at).toBeLessThan(1); expect(await gap(page)).toBeGreaterThanOrEqual(0);
@@ -26,18 +26,19 @@ test('he waves, writes, thinks, knocks, points and shows a size', async ({ page 
   await page.click('#talk-end'); await does(page, 'rest'); await expect(page.locator('#man-say')).toBeHidden(); expect(errors).toEqual([]);
 });
 
-test('he can be hidden, and is only a face on a narrow screen and on the summary', async ({ page }) => {
-  await open(page); await page.click('#man-hide'); await expect(man(page)).toHaveCount(0); await expect(page.locator('#man-show')).toBeFocused();
+test('he can be hidden, and Noa goes on without him', async ({ page }) => {
+  await open(page); await page.click('#man-hide'); await expect(man(page)).toHaveCount(0); await expect(page.locator('#man-hide')).toHaveText('הצגת נועם'); await expect(page.locator('#man-hide')).toBeFocused();
   await page.reload(); await expect(page.locator('#talk-go')).toBeVisible(); await expect(man(page)).toHaveCount(0);
-  await begin(page); await say(page, 'a1', 'המגירות בתא הימני'); await expect(page.locator('#talk-log')).toContainText('המגירות'); await expect(page.locator('canvas.gl')).toHaveAttribute('data-spot', 'drawers:0');
-  await page.click('#man-show'); await expect(page.locator('#man canvas')).toBeVisible(); await expect(page.locator('#man-say')).toContainText('המגירות');
-  await page.setViewportSize({ width: 390, height: 800 }); await expect(page.locator('#talk .ring canvas')).toBeVisible(); await expect(page.locator('#talk-log')).toContainText('המגירות'); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  await page.setViewportSize({ width: 1440, height: 860 }); await expect(page.locator('#man canvas')).toBeVisible();
-  await emit(page, { type: 'output_audio_buffer.stopped' }); await ask(page, 'open_summary'); await expect(page.locator('#address')).toBeVisible(); await expect(page.locator('#talk .ring canvas')).toBeVisible();
+  await begin(page); await say(page, 'a1', 'המגירות בתא הימני'); await expect(page.locator('#man-say')).toContainText('המגירות'); await expect(page.locator('canvas.gl')).toHaveAttribute('data-spot', 'drawers:0');
+  await page.click('#man-hide'); await expect(man(page)).toBeVisible();
+  // A narrow screen has room only for the wardrobe, and her words go back to the conversation.
+  await page.setViewportSize({ width: 390, height: 800 }); await expect(man(page)).toHaveCount(0); await expect(page.locator('#talk-log')).toContainText('המגירות'); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1440, height: 860 }); await expect(man(page)).toBeVisible();
+  await emit(page, { type: 'output_audio_buffer.stopped' }); await ask(page, 'open_summary'); await expect(page.locator('#address')).toBeVisible(); await expect(man(page)).toHaveCount(0); await expect(page.locator('#talk figure')).toContainText('נועה');
 });
 
 test('without motion he stands, and only his arm points', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); await open(page); await does(page, 'rest'); await begin(page);
-  await say(page, 'c1', 'המגירות בתא הימני'); await does(page, 'point'); await page.waitForTimeout(1500);
+  await say(page, 'c1', 'המגירות בתא הימני'); await does(page, 'point'); await page.waitForTimeout(2200);
   const still = async () => (await man(page).screenshot()).toString('base64'), first = await still(); await page.waitForTimeout(700); expect(await still() === first).toBe(true);
 });

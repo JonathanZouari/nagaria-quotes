@@ -1,4 +1,4 @@
-/* The carpenter who talks with the customer: a small figure on a canvas of its own, so his moves never redraw the wardrobe.
+/* The carpenter who shows with his hands what the voice agent talks about. He does not speak. A small figure on a canvas of its own, so his moves never redraw the wardrobe.
    Lengths are metres, x to the viewer's right, his feet at 0. He only shows what happens; nothing here changes a design. */
 import * as T from 'three';
 
@@ -44,8 +44,7 @@ function build() {
   const eyes = [1, -1].map((q) => { const g = new T.Group(); g.position.set(q * 0.033, 0.11, face(0.033, 0.11) - 0.004); head.add(g); put(ball, white, [0, 0, 0], [0.0175, 0.0135, 0.01], g); const iris = new T.Group(); g.add(iris); put(ball, mat('#4a3421', 0.3), [0, 0, 0.0085], [0.0092, 0.0102, 0.004], iris); put(ball, white, [0.0025, 0.0035, 0.0122], [0.0024, 0.0024, 0.0012], iris); return { g, iris }; });
   const brows = [1, -1].map((q) => { const o = h(pill(0.0042, 0.026), hair, [q * 0.034, 0.138, face(0.034, 0.138) + 0.001]); o.rotation.z = Math.PI / 2 + q * 0.09; return o; });
   h(ball, skin, [0, 0.081, 0.097], [0.0125, 0.015, 0.014]);
-  const MY = 0.041, mouth = h(ball, mat('#5c1f1f'), [0, MY, face(0, MY) + 0.001], [0.02, 0.004, 0.006]);
-  const smile = h(new T.TubeGeometry(new T.CatmullRomCurve3([-2, -1, 0, 1, 2].map((n) => { const x = n * 0.0118, y = MY + n * n * 0.0024; return V(x, y, face(x, y) + 0.001); })), 20, 0.0028, 8), mat('#a5614f'));
+  const MY = 0.041; h(new T.TubeGeometry(new T.CatmullRomCurve3([-2, -1, 0, 1, 2].map((n) => { const x = n * 0.0118, y = MY + n * n * 0.0024; return V(x, y, face(x, y) + 0.001); })), 20, 0.0028, 8), mat('#a5614f'));
   const pencil = (to, p) => { const g = new T.Group(); g.position.set(...p); to.add(g); put(limb(0.006, 0.006, 0.12), yellow, [0, 0, 0], [1, 1, 1], g); put(new T.ConeGeometry(0.006, 0.018, 12), ink, [0, 0.069, 0], [1, 1, 1], g); return g; };
   const onEar = pencil(head, [-0.1, 0.13, 0.02]); onEar.rotation.x = Math.PI / 2 - 0.25;
 
@@ -59,7 +58,7 @@ function build() {
   });
   const inHand = pencil(arms[0].hand, [-0.012, 0.075, 0.022]); inHand.rotation.set(0.5, 0, 0.6);
   const pad = new T.Group(); body.add(pad); put(new T.BoxGeometry(0.12, 0.16, 0.01), mat('#8f6330'), [0, 0, 0], [1, 1, 1], pad); put(new T.BoxGeometry(0.104, 0.142, 0.004), white, [0, 0, 0.006], [1, 1, 1], pad);
-  return { root, body, head, eyes, brows, mouth, smile, arms, pad, onEar, inHand, look: V(0, 0, 0), tilt: 0, open: 0 };
+  return { root, body, head, eyes, brows, arms, pad, onEar, inHand, look: V(0, 0, 0), tilt: 0 };
 }
 
 const between = (o, a, b) => { o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize()); };
@@ -80,13 +79,12 @@ export function createCarpenter() {
   const scene = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 20), sun = new T.DirectionalLight('#fff3df', 1.9), fill = new T.DirectionalLight('#e8f0ff', 0.5), p = build();
   sun.position.set(-3, 5, 6); fill.position.set(4, 2, 4); scene.add(new T.HemisphereLight('#fffaf0', '#b9b49c', 1.9), sun, fill, p.root);
   /* `act` is what the conversation is doing. Pointing, a size and a knock are short moves on top of it. */
-  let mode = null, act = 'rest', now = 0, last = 0, awake = 0, waveAt = -99, thinkAt = 0, aimAt = -99, targets = null, size = '', sizeAt = -99, snapAt = -99, level = null, fresh = true, tip = null, eyesShut = false;
-  const wake = (s = calm() ? 0.1 : 1.4) => { awake = Math.max(awake, now + s); };
+  let mode = null, act = 'rest', now = 0, last = 0, awake = 0, waveAt = -99, thinkAt = 0, aimAt = -99, targets = null, size = '', sizeAt = -99, snapAt = -99, fresh = true, due = 0, tip = null, eyesShut = false;
+  const wake = (s = calm() ? 0.1 : 1.4) => { awake = Math.max(awake, now + s); due = 2; }; // two pictures at least, however slow the computer
 
   /** Pixels of the host for one metre, and where he stands. */
   function place() {
     const w = mode.host.clientWidth, h = mode.host.clientHeight;
-    if (mode.icon) return { w, h, scale: h / 0.4, x: w / 2, foot: h / 2 + 1.625 * h / 0.4 };
     const room = Math.max(120, h - mode.below() - 12), scale = Math.min(room / TALL, w * mode.part / 0.92);
     return { w, h, scale, x: w * mode.part / 2, foot: 12 + scale * TALL };
   }
@@ -124,20 +122,17 @@ export function createCarpenter() {
     p.head.rotation.set(-p.look.y * 0.55 + nod + (talks ? w(4.6, 0.025) : 0), p.look.x * 0.75 + (moves ? w(0.7, 0.03) : 0), p.tilt + (moves ? w(0.9, 0.015) : 0));
     for (const e of p.eyes) { e.g.scale.y = eyesShut ? 0.1 : 1; e.iris.position.x = p.look.x * 0.007; e.iris.position.y = p.look.y * 0.005; }
     for (const b of p.brows) b.position.y = 0.138 + brow + (talks ? w(2.3, 0.002) : 0);
-    // The mouth follows the real sound; without it, a made-up rhythm.
-    const loud = !talks || still ? 0 : level?.() ?? 0.25 + 0.75 * Math.abs(Math.sin(now * 10.5) * Math.sin(now * 6.1 + 1));
-    p.open += (loud - p.open) * (still ? 1 : 0.5); p.mouth.visible = p.open > 0.07; p.smile.visible = !p.mouth.visible; p.mouth.scale.set(0.021 - 0.005 * p.open, 0.002 + 0.0135 * p.open, 0.006);
-    const pointing = what === 'point' && !mode.icon; el.dataset.act = what; tip = null;
+    const pointing = what === 'point'; el.dataset.act = what; tip = null;
     if (pointing && now - aimAt > (still ? 0 : 0.3)) { const t = V(0, 0.13, 0).applyQuaternion(p.arms[0].hand.quaternion).add(p.arms[0].hand.position); tip = [at.x + t.x * at.scale, at.foot - t.y * at.scale]; }
     mode.beam?.(tip, list);
   }
   function draw(t) {
     requestAnimationFrame(draw); if (!mode || !el.isConnected) return;
-    const dt = Math.min(0.1, (t - last) / 1000); if (dt < 0.024) return; last = t; now += dt; // about 30 pictures a second is enough for him
+    const dt = Math.min(0.5, (t - last) / 1000); if (dt < 0.024) return; last = t; now += dt; // about 30 pictures a second is enough for him
     const shut = !calm() && (now * 0.29) % 1 < 0.036, blinks = shut !== eyesShut; eyesShut = shut;
     // Standing still costs nothing: he is drawn again only when something moves.
-    if (!blinks && now > awake && (act === 'rest' || calm()) && !(targets && el.dataset.act === 'point')) return;
-    const at = place(); if (!at.w || !at.h) return;
+    if (!blinks && due <= 0 && now > awake && (act === 'rest' || calm()) && !(targets && el.dataset.act === 'point')) return;
+    const at = place(); if (!at.w || !at.h) return; due--;
     const w = el.clientWidth, h = el.clientHeight, pr = Math.min(2, devicePixelRatio || 1); if (el.width !== Math.floor(w * pr) || el.height !== Math.floor(h * pr)) { R.setPixelRatio(pr); R.setSize(w, h, false); }
     p.body.visible = true; pose(dt, at);
     Object.assign(cam, { left: -at.x / at.scale, right: (w - at.x) / at.scale, top: at.foot / at.scale, bottom: (at.foot - h) / at.scale }); cam.position.set(0, 0, 5); cam.updateProjectionMatrix(); R.render(scene, cam);
@@ -146,9 +141,9 @@ export function createCarpenter() {
   const ro = new ResizeObserver(() => wake()); addEventListener('access', () => wake());
   return {
     el,
-    /** Puts him in a new place: `icon` for a small circle with only his face, or a stage where he takes `part` of the width. */
+    /** Puts him on a stage, where he takes `part` of the width. */
     mount(m) { if (mode) ro.unobserve(mode.host); mode = m; m.host.prepend(el); ro.observe(m.host); fresh = true; wake(); },
-    /** rest, listen, write (the customer is speaking), think or talk. */
+    /** rest, listen, write (the customer is speaking), think or talk (the agent is speaking). */
     act(next) { if (next === act) return; act = next; wake(); },
     wave() { if (calm()) return; waveAt = now; wake(WAVE + 1); },
     /** Points at places on the stage, given in pixels, until told otherwise. */
@@ -157,7 +152,5 @@ export function createCarpenter() {
     measure(which) { targets = null; size = which; sizeAt = now; wake(3); },
     /** Knocks twice in the air: something in the wardrobe is about to change. */
     snap() { snapAt = now; aimAt = Math.max(aimAt, now + SNAP); wake(SNAP + 2.4); },
-    /** How loud he is now, from 0 to 1, or null when that is not known. */
-    level(f) { level = f; },
   };
 }
