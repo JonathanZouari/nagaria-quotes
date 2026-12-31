@@ -31,9 +31,10 @@ enabled = false
 
 [db]
 # Port to use for the local database URL.
-port = 55422
+# Below 32768: Linux hands out higher ports to outgoing connections, and in CI 55422 was sometimes taken.
+port = 15422
 # Port used by db diff command to initialize the shadow database.
-shadow_port = 55420
+shadow_port = 15420
 # Maximum amount of time to wait for health check when starting the local database.
 health_timeout = "2m"
 # The database major version to use. This has to be the same as your remote database's. Run `SHOW

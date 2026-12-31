@@ -53,7 +53,7 @@ Work on `dev`, check it on the development site, then merge into `main`.
 ## Run locally
 
 ```bash
-supabase db start                # Postgres on port 55422, built from supabase/migrations. Needs Docker
+supabase db start                # Postgres on port 15422, built from supabase/migrations. Needs Docker
 
 cd backend                       # fill .env from .env.example first
 uv venv && uv pip install -r requirements-dev.txt
