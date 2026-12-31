@@ -1,5 +1,5 @@
 import { api, type CustomerProject } from './api';
-import { cues, pace, type Cue, type Part } from './mentions';
+import { cues, pace, settled, type Cue, type Part } from './mentions';
 import { $, announce, cm, esc } from './ui';
 
 /* The conversation with the voice agent. Sound goes straight between the browser and OpenAI; every change goes through our server. */
@@ -52,7 +52,7 @@ function text({ text: t, near: cell }: Said): string {
 }
 
 /* ---------- the picture follows her words ---------- */
-const rate = pace(), lines = new Map<string | undefined, string[]>();
+const rate = pace(), lines = new Map<string | undefined, string[]>(), complete = new Set<string>();
 let near: number | null = null, playing: { ids: string[]; from: number; clock: number; shown: string } | null = null, clicks = 0;
 /** Which items one answer is made of, in the order they are heard. */
 function lineOf(answer: string | undefined) { let ids = lines.get(answer); if (!ids) lines.set(answer, ids = []); return ids; }
@@ -64,7 +64,7 @@ function follow(whole = false) {
   let start = 0, last: { cue: Cue; topic: string } | null = null;
   for (const id of playing.ids) {
     const s = said.find((x) => x.id === id); if (!s) continue;
-    for (const cue of cues(s.text, desk.project().design, s.near)) if (start + cue.at <= letters) last = { cue, topic: `${id}:${cue.at}` };
+    for (const cue of cues(s.text, desk.project().design, s.near)) if (start + cue.at <= letters && (whole || complete.has(id) || settled(s.text, cue))) last = { cue, topic: `${id}:${cue.at}` };
     start += s.text.length;
   }
   if (!last) return;
@@ -134,7 +134,7 @@ function receive(mine: Call, m: Message) {
     case 'conversation.item.added': if (m.item?.type === 'message' && (m.item.role === 'user' || m.item.role === 'assistant')) hear(m.item.id, m.item.role === 'user' ? 'me' : 'agent', (t) => t); break;
     case 'conversation.item.input_audio_transcription.completed': hear(id, 'me', () => m.transcript ?? ''); break;
     case 'response.output_audio_transcript.delta': speaks(m); hear(id, 'agent', (t) => t + (m.delta ?? '')); break;
-    case 'response.output_audio_transcript.done': speaks(m); hear(id, 'agent', () => m.transcript ?? ''); if (muted) announce(m.transcript ?? ''); break; // aloud, a screen reader would talk over her
+    case 'response.output_audio_transcript.done': speaks(m); complete.add(id); hear(id, 'agent', () => m.transcript ?? ''); if (muted) announce(m.transcript ?? ''); break; // aloud, a screen reader would talk over her
     case 'input_audio_buffer.speech_started': trouble = ''; mine.hearing = true; become('listening'); break;
     case 'response.created': lines.delete(m.response?.id); mine.active = true; mine.hearing = false; become('thinking'); break;
     case 'output_audio_buffer.started': starts(m.response_id); become('speaking'); break;
@@ -161,7 +161,7 @@ function tick(mine: Call) {
 export function stopVoice(why = '') {
   tries++;
   const over = call; call = null; trouble = why;
-  heard(false); lines.clear(); near = null; if (over) desk?.point?.(null, 'over');
+  heard(false); lines.clear(); complete.clear(); near = null; if (over) desk?.point?.(null, 'over');
   if (over) {
     clearInterval(over.clock); over.dc.close(); over.pc.close(); over.mic?.getTracks().forEach((t) => t.stop()); over.audio.srcObject = null;
     if (over.id && desk) finish(desk.url, over.id, said);

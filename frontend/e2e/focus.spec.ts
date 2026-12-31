@@ -20,6 +20,11 @@ test('the picture follows her words', async ({ page }) => {
   await say(page, 'a1', 'אפשר לשים את כל הדברים הקטנים שלכם במגירות שבתא הימני');
   await page.waitForTimeout(700); await spot(page, ''); await spot(page, 'drawers:0'); await expect.poll(() => near(page)).toBeGreaterThan(whole * 1.15);
   await shot(page, 'drawers');
+  // The text comes in pieces. "The shelves" alone would mean the cell before; nothing may light up until it says cell 2.
+  await quiet(page); await page.evaluate(() => { const gl = document.querySelector<HTMLElement>('canvas.gl')!, w = window as unknown as { seen: string[] }; w.seen = []; new MutationObserver(() => w.seen.push(gl.dataset.spot!)).observe(gl, { attributeFilter: ['data-spot'] }); });
+  await emit(page, { type: 'response.created' }, { type: 'output_audio_buffer.started' });
+  for (const delta of ['המדפים', ' בתא', ' 2', ' מתאימים לבגדים']) { await emit(page, { type: 'response.output_audio_transcript.delta', item_id: 'd1', delta }); await page.waitForTimeout(150); }
+  await spot(page, 'shelves:1'); expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen.filter((s) => s !== 'shelves:1'))).toEqual([]); await emit(page, { type: 'response.done', response: { output: [] } });
   // Two parts in one sentence are shown together, from a little further away.
   await quiet(page); await say(page, 'a2', 'מגירות בתא הימני, ומדפים בתא 2'); await spot(page, 'drawers:0 shelves:1'); await shot(page, 'two');
   // Interrupted: what was not heard is not shown.

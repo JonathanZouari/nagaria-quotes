@@ -57,12 +57,15 @@ export function cues(text: string, w: Wardrobe, near: number | null = null): Cue
   return out;
 }
 
+/** The text arrives in pieces, and "the shelves" can still become "the shelves in cell 2". A cue counts once its sentence has ended or gone on for a while. */
+export const settled = (text: string, cue: Cue) => text.length - cue.at >= 24 || /[.!?\n]/.test(text.slice(cue.at));
+
 const NAMES: Record<Kind, string> = { rod: 'מוט התלייה', shelves: 'המדפים', drawers: 'המגירות', cell: '' };
 export const partName = ({ kind, cell }: Part) => (kind === 'cell' ? `תא ${cell! + 1}` : NAMES[kind] + (cell === null ? '' : `, תא ${cell + 1}`));
 
 /** How fast she speaks, in letters a second. OpenAI sends no time for each word, so it is learnt from every sentence that was heard to its end. */
 export function pace() {
-  let rate = 13;
+  let rate = 12; // measured in a real call: 10 to 13
   return {
     letters: (ms: number) => ms / 1000 * rate,
     learn(letters: number, ms: number) { if (letters >= 20 && ms > 800) rate += (Math.min(22, Math.max(7, letters / (ms / 1000))) - rate) * 0.5; } };

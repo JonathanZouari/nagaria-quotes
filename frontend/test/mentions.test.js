@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cues, pace, partName } from '../src/mentions.ts';
+import { cues, pace, partName, settled } from '../src/mentions.ts';
 
 const W = { width: 2400, height: 2400, depth: 600, sections: [{ rod: true, shelves: 1, drawers: 2 }, { rod: false, shelves: 5, drawers: 0 }, { rod: true, shelves: 1, drawers: 0 }] };
 const show = (text, near = null, w = W) => cues(text, w, near).map((c) => [...c.parts.map((p) => `${p.kind}:${p.cell ?? '*'}`), ...c.sizes].join(' ') || 'whole');
@@ -24,6 +24,10 @@ test('a part nobody has is not pointed at', () => assert.deepEqual(show('רוצ�
 test('a size with a decimal point stays one sentence', () => assert.deepEqual(show('רוחב 271.5 סנטימטר', null, { ...W, width: 2715 }), ['width']));
 test('the words can be found in the text', () => {
   const text = 'נוסיף. והמגירות בתא הימני', [c] = cues(text, W); assert.equal(text.slice(c.words[0].from, c.words[0].to), 'והמגירות'); assert.equal(c.at, text.indexOf('והמגירות'));
+});
+test('half a sentence is not acted on', () => {
+  const ready = (text) => settled(text, cues(text, W)[0]);
+  assert.equal(ready('המדפים'), false); assert.equal(ready('המדפים בתא'), false); assert.equal(ready('המדפים בתא 2.'), true); assert.equal(ready('המדפים בתא 2 מתאימים לבגדים'), true);
 });
 test('names', () => { assert.equal(partName({ kind: 'drawers', cell: 0 }), 'המגירות, תא 1'); assert.equal(partName({ kind: 'cell', cell: 2 }), 'תא 3'); });
 test('the pace is learnt, within reason', () => {
