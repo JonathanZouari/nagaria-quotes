@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>התקדמות: הישג יד</title>
+<meta name="claude:search" content="Hebrew right-to-left build progress page for the reach check feature of a wardrobe planner. Shows nine steps from questionnaire to merge as shelves in a drawn wardrobe, which step is running now, what was done and the test results so far. Olive and cream. Also: development timeline, build status, progress tracker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1e6,#1b1e15);--ink:light-dark(#20241a,#f1eee1);--soft:light-dark(#5a5f4c,#b9bca8);--panel:light-dark(#e1e0cd,#2a2f20);--line:light-dark(#c9c8b1,#454b36);--olive:light-dark(#556538,#a3b67c);--on:light-dark(#fff,#1b1e15);--wood:light-dark(#8a4a1f,#eda66a);--tint:light-dark(#fbe7c3,#4a3318)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Assistant,Arial,sans-serif;overflow-x:clip}
+header,main{padding:clamp(24px,4vw,48px) max(5vw,16px)}header{background:var(--panel)}header>*,main>*{max-width:980px;margin-inline:auto}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.08;margin-block:0 10px;font-weight:800}p{margin-block:0}
+.bar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-top:24px}.bar i{height:22px;border-radius:4px;background:var(--line)}.bar .done{background:var(--olive)}.bar .now{background:repeating-linear-gradient(45deg,var(--wood) 0 8px,var(--tint) 8px 14px)}
+.sum{margin-top:10px;font-weight:700}
+ol{list-style:none;padding:0;margin-block:0}li{display:grid;grid-template-columns:112px minmax(0,1fr) 64px;gap:4px 18px;padding:18px 0;border-bottom:1px solid var(--line);align-items:start}
+li.now{background:var(--tint);padding-inline:14px;border-radius:8px;border:2px solid var(--wood)}
+.st{font-weight:700;font-size:15px;text-align:center;border-radius:5px;padding:4px 8px;border:1px solid var(--line)}.done .st{background:var(--olive);color:var(--on);border-color:var(--olive)}.now .st{background:var(--wood);color:var(--bg);border-color:var(--wood)}
+h2{font-size:21px;margin:0;line-height:1.3}li p{color:var(--soft);max-width:66ch}li.now p{color:var(--ink)}time{color:var(--soft);font-size:15px;text-align:end;padding-top:4px}
+@media(max-width:600px){li{grid-template-columns:92px minmax(0,1fr)}time{grid-column:2;text-align:start;padding:0}}
+</style></head><body>
+<header><h1>בדיקת הישג יד</h1><p>מהשאלון ועד המיזוג ל־dev. הדף מתעדכן כשאני מסיים שלב, ולא לבד.</p><div class="bar" id="bar" aria-hidden="true"></div><p class="sum" id="sum"></p></header>
+<main><ol id="steps"></ol></main>
+<script>{
+/* [state, name, details, time]. state: done, now, next */
+const S=[
+['done','שאלון אפיון','20 שאלות עם ציור ודוגמה לכל תשובה. כולן נענו.','18:07'],
+['done','PRD','נכתב, הנוסחה נבדקה מול מקור, והמסמך אושר.','18:17'],
+['done','תוכנית עבודה','שלוש משימות וחמישה סיכונים שצריך לבדוק.',''],
+['done','החישוב','פונקציה נפרדת. 7 בדיקות חדשות עוברות, וגם 9 הבדיקות שהיו קודם.',''],
+['done','המסך','הכפתור, השדות, הדמויות והסימון עובדים. נבדק בתמונות: יום, ערב, לילה וניגודיות גבוהה.',''],
+['done','כל הבדיקות','עברו 80 בדיקות שרת, 16 בדיקות יחידה ו־24 בדיקות דפדפן. בדרך תוקן באג בטלפון: הכפתורים הסתירו את הסימונים.',''],
+['done','בדיקת אבטחה','לא נמצאו בעיות. בדיקה אוטומטית שומרת שהגובה לא יוצא מהדפדפן.',''],
+['done','רישום ו־commit','העיצוב, המדריכים ויומן הסוכנים מעודכנים.',''],
+['now','PR ל־dev','בקשת המיזוג נפתחת, ואז גיטהאב מריץ את כל הבדיקות. המיזוג עצמו בידי יונתן.','']];
+const N={done:'הושלם',now:'עכשיו',next:'בהמשך'},d=S.filter(s=>s[0]==='done').length,w=S.find(s=>s[0]==='now');
+bar.innerHTML=S.map(s=>`<i class="${s[0]}"></i>`).join('');
+sum.textContent=`${d} מתוך ${S.length} שלבים הושלמו.${w?` עכשיו: ${w[1]}.`:''}`;
+steps.innerHTML=S.map(([s,n,t,h])=>`<li class="${s}"><span class="st">${N[s]}</span><div><h2>${n}</h2></div><time>${h}</time><p style="grid-column:2/-1">${t}</p></li>`).join('');
+}</script></body></html>

@@ -112,7 +112,7 @@ export function createView() {
   const floor = new T.Mesh(new T.PlaneGeometry(40, 40), new T.ShadowMaterial({ opacity: 0.2 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   scene.add(hemi, sun, fill, floor);
   const dark = new T.MeshStandardMaterial({ color: '#2b2a26', roughness: 0.45, metalness: 0.4 });
-  let group = null, info = null, key = '', host = null, mode = {}, dirty = true, az = 0.5, azT = 0.5, zoom = 1, zoomT = 1, s = 0, sT = 0, door = 1, doorT = 1, lit = 0, litT = 0, left = 1, leftT = 1, glow = null, clothing = [];
+  let group = null, info = null, key = '', host = null, mode = {}, dirty = true, az = 0.5, azT = 0.5, zoom = 1, zoomT = 1, s = 0, sT = 0, door = 1, doorT = 1, lit = 0, litT = 0, left = 1, leftT = 1, glow = null, clothing = [], beside = null;
   const warm = new T.Color(WARM), hot = warm.clone().lerp(new T.Color('#fff'), 0.55), off = new T.Color('#6f6d66'), oak = new T.Color(TONES.oak.c), onWood = new T.Color();
   const calm = () => document.documentElement.hasAttribute('data-still');
 
@@ -184,12 +184,14 @@ export function createView() {
     pose(); cam.aspect = w / h;
     const a = mode.hero ? -(56 - 34 * s) * Math.PI / 180 : -az, tan = Math.tan(cam.fov * Math.PI / 360), side = mode.hero && w > 900 ? 0.19 : 0;
     const out = swings() ? (1 - door) * info.W / info.G.doorCount : 0; // open doors need room, to the sides and in front
-    const need = Math.max(info.H / 2, ((info.W + out * 0.8) * Math.cos(a) + info.D * Math.abs(Math.sin(a))) / 2 / (cam.aspect * (1 - side * 1.4)));
+    // People beside the wardrobe: the picture grows to the right and up to the highest hand, and starts under the toolbar.
+    const inset = beside ? Math.min(beside.inset(), h * 0.45) : 0, right = beside?.right ?? 0, up = beside ? Math.max(0, beside.top - info.H) : 0;
+    const need = Math.max((info.H + up) / 2 * h / (h - inset), ((info.W + right + out * 0.8) * Math.cos(a) + info.D * Math.abs(Math.sin(a))) / 2 / (cam.aspect * (1 - side * 1.4)));
     const wide = ease(clamp(1.35 - Math.abs(s - 0.5) / 0.32));
     const dist = (mode.hero ? 1.6 + 0.62 * wide : 1.3) * need / tan / zoom + info.D / 2 + out * 1.2;
-    cam.position.set(Math.sin(a) * dist, dist * (mode.hero ? 0.3 : 0.13), Math.cos(a) * dist);
-    cam.lookAt(0, mode.hero ? -0.1 - 0.08 * wide : -0.06 * info.H, mode.hero ? 0.55 * ease(clamp(1 - Math.abs(s - 0.52) / 0.42)) : 0);
-    side ? cam.setViewOffset(w, h, side * w, 0, w, h) : cam.clearViewOffset(); cam.updateProjectionMatrix();
+    cam.position.set(Math.sin(a) * dist + right / 2, dist * (mode.hero ? 0.3 : 0.13) + up / 2, Math.cos(a) * dist);
+    cam.lookAt(right / 2, mode.hero ? -0.1 - 0.08 * wide : up / 2 - 0.06 * info.H, mode.hero ? 0.55 * ease(clamp(1 - Math.abs(s - 0.52) / 0.42)) : 0);
+    side || inset ? cam.setViewOffset(w, h, side * w, -inset / 2, w, h) : cam.clearViewOffset(); cam.updateProjectionMatrix();
     R.render(scene, cam); mode.after?.(project);
   }
   const v3 = new T.Vector3();
@@ -220,9 +222,11 @@ export function createView() {
     const z = { '+': 1.1, '=': 1.1, '-': 0.9 }[e.key]; if (z && mode.zoom) zoomT = Math.max(0.8, Math.min(2.2, zoomT * z)); });
   const ro = new ResizeObserver(() => { dirty = true; });
   return {
-    mount(h, m) { if (host) ro.unobserve(host); host = h; mode = m; h.prepend(el); ro.observe(h); el.style.pointerEvents = m.hero ? 'none' : ''; el.tabIndex = m.hero ? -1 : 0; azT = az = m.az ?? 0.5; zoomT = zoom = 1; doorT = door = m.doors ?? 1; litT = lit = 0; leftT = left = 1; dirty = true; },
+    mount(h, m) { if (host) ro.unobserve(host); host = h; mode = m; h.prepend(el); ro.observe(h); el.style.pointerEvents = m.hero ? 'none' : ''; el.tabIndex = m.hero ? -1 : 0; azT = az = m.az ?? 0.5; zoomT = zoom = 1; doorT = door = m.doors ?? 1; litT = lit = 0; leftT = left = 1; beside = null; dirty = true; },
     update(G, tone, clothes, label) { build(G, tone, clothes); el.setAttribute('aria-label', label); dirty = true; },
-    turn(a) { azT = a; }, doors(v) { doorT = v; },
+    turn(a) { azT = a; }, doors(v) { doorT = v; dirty = true; },
+    /** Room for people on the right: metres past the side, the highest hand above the floor, and the pixels the toolbar covers. Null: none. */
+    aside(room) { beside = room; dirty = true; },
     /** Shelf lighting in one of ROOMS, or null for daylight. */
     light(room) { litT = room ? 1 : 0; leftT = room ? ROOMS[room].left : 1; }, get info() { return info; }, get scroll() { return s; } };
 }

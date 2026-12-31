@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>אפיון הישג יד</title>
+<meta name="claude:search" content="Hebrew right-to-left questionnaire for specifying a reach check in a wardrobe planner: a simple figure of the customer's height raises a hand beside the wardrobe, and shelves out of reach are marked. Twenty questions with drawn options, worked examples, a text box and a microphone for each. A live drawing with height sliders sits on top. Olive, oak and sand colours. Also: feature spec, requirements survey, ergonomics.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="7" fill="#fff" fill-opacity=".85"/></pattern></defs></svg>
+<header><div class="in top">
+<div><h1>מגיעים למדף העליון?</h1>
+<p>20 שאלות על דמות שעומדת ליד הארון, מרימה יד ומגלה איזה מדף גבוה מדי. בכל שאלה אפשר לבחור תשובה, לכתוב, או ללחוץ על המיקרופון ולדבר.</p>
+<div class="done" style="margin-top:14px"><b>מה כבר הוחלט, לפי הבקשה שלך:</b>
+<ul class="fixed"><li>מזינים גובה, ודמות פשוטה מרימה יד</li><li>החישוב הוא פונקציה נפרדת עם בדיקות</li><li>כתוב שזו הערכה</li><li>הסימון לא מסתמך רק על צבע</li><li>הגובה לא נשמר בשרת</li></ul></div></div>
+<div class="demo"><div id="model"></div>
+<div class="ctl"><label for="h">גובה האדם <output id="hv" for="h"></output></label><input type="range" id="h" min="140" max="210" value="160">
+<label for="w">גובה הארון <output id="wv" for="w"></output></label><input type="range" id="w" min="200" max="300" value="240">
+<p id="info" aria-live="polite" style="grid-column:1/-1"></p>
+<p id="hint">הציור משתנה לפי התשובות שלך. היחסים הם הערכה.</p></div></div>
+</div></header>
+<nav aria-label="מעבר בין שאלות"><div id="tape" class="in"></div>
+<div id="bar" class="in"><span id="count"></span><span id="status" role="status">טוען תשובות…</span></div></nav>
+<main id="questions" class="in"><p id="nomicnote" hidden>המיקרופון לא זמין כאן. פתחו את הדף ב־Chrome, או עמדו בתיבת טקסט ולחצו על מקש Windows ועל H כדי להכתיב.</p><div id="list"></div></main>
+<footer><div class="in">
+<h2>סיימת?</h2>
+<p>חוזרים לשיחה עם Claude וכותבים „סיימתי הישג יד". אם למעלה כתוב שהתשובות נשמרו רק בדפדפן, מעתיקים אותן מכאן ומדביקים בשיחה.</p>
+<button id="copy" type="button">העתקת כל התשובות</button> <span id="copied" role="status"></span>
+<textarea id="out" readonly hidden aria-label="כל התשובות כטקסט"></textarea>
+</div></footer>
+<script src="questions.js"></script>
+<script src="mock.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

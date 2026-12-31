@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRD: הישג יד</title>
+<meta name="claude:search" content="Hebrew right-to-left product requirements document for a reach check in a 3D wardrobe planner: one or two figures of the customer's height raise a hand beside the wardrobe, and shelves and rods out of reach get stripes and a label. Includes twenty decisions, the reach formula with its source and worked numbers, edge cases, privacy, tests and acceptance criteria. Olive and cream. Also: PRD, feature spec, ergonomics.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f4f1e6;--soft:#e2e1cd;--ink:#23291c;--muted:#5a5f4c;--main:#55663a;--deep:#3f4d2a;--line:#c3c2aa;--warnbg:#fbe8c4;--warn:#6b4308}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Assistant,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+.in{max-width:1040px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--main);color:#fff;padding-block:clamp(28px,4vw,52px)}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;font-weight:700}
+.meta{margin-top:10px;font-size:15px;opacity:.92}
+.sum{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px 40px;align-items:center;margin-top:24px}
+.sum p{font-size:18px}.sum p+p{margin-top:12px}
+.pic{background:var(--soft);color:var(--ink);border-radius:10px;padding:14px}
+.fit{display:flex;gap:12px;justify-content:center;align-items:flex-end}.fit .cl{height:190px;width:auto}
+figcaption{font-size:14px;font-weight:600;text-align:center;margin-top:4px}
+.pic>p{font-size:14px;color:var(--muted);margin-top:8px;text-align:center}
+nav{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}
+.scroll{display:flex;gap:4px;overflow-x:auto;padding-block:8px}.scroll a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:8px 12px;border-radius:6px;min-height:40px}.scroll a:hover{background:var(--soft)}
+main section{padding-top:44px}
+h2{font-size:clamp(26px,3.4vw,34px);line-height:1.15;margin-bottom:12px}
+h3{font-size:20px;margin:22px 0 6px}
+p,li{max-width:72ch}ul,ol{padding-inline-start:22px;display:grid;gap:6px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:6px;padding:10px 14px;margin-top:12px}
+.mine{background:#d9b98a;color:var(--ink);font-size:13px;font-weight:700;border-radius:4px;padding:0 6px;white-space:nowrap}
+code{font:15px ui-monospace,Consolas,monospace;background:#fff;border:1px solid var(--line);border-radius:4px;padding:0 5px;direction:ltr;unicode-bidi:isolate}
+.scrollx{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:8px;overflow:hidden;font-variant-numeric:tabular-nums}
+th,td{text-align:start;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{background:var(--soft);font-size:15px}
+.nums td:not(:first-child),.nums th:not(:first-child){text-align:center}
+.shape{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:20px;align-items:center}
+.shape svg{width:100%;max-height:220px;background:var(--soft);border-radius:8px;padding:10px}
+.ck li::marker{content:"☐  "}
+footer{margin-top:56px;background:var(--main);color:#fff;padding-block:28px 40px;font-size:15px}
+.cl *,.shape svg *{vector-effect:non-scaling-stroke}.cl .rod{stroke:#2b2a26;stroke-width:3;stroke-linecap:round}.hk{fill:none;stroke:#2b2a26;stroke-width:1.2}.it{stroke:#0004;stroke-width:1}.vx{fill:#fff;stroke:var(--ink);stroke-width:1}
+@media(max-width:800px){.sum,.shape{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 8px}}
+
+.st{width:100%;height:auto;max-height:330px;display:block}.st text{font:700 13px Assistant,Arial,sans-serif;fill:var(--ink)}.st .rt{fill:#8c2f12}.st *{vector-effect:non-scaling-stroke}
+.w{color:var(--ink)}.ui{background:var(--soft);border-radius:8px;padding:14px;display:grid;gap:10px;margin-top:12px}.ui div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ui i{font-style:normal;font-weight:700;background:#fff;border:1px solid #7d7e63;border-radius:6px;padding:7px 13px}.ui .on{background:var(--main);color:#fff}
+.open{border:2px solid var(--warn);border-radius:8px;padding:16px 18px;margin-top:14px;background:#fff}.open h3{margin-top:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="7" fill="#fff" fill-opacity=".85"/></pattern></defs></svg>
+<header><div class="in">
+<h1>PRD: בדיקת הישג יד</h1>
+<p class="meta">טיוטה לאישור · 31.12.2026 · ענף <code class="w">feat/reach-height</code> · מבוסס על 20 התשובות בשאלון <code class="w">intake/reach</code></p>
+<div class="sum"><div>
+<p><b>מה בונים.</b> הלקוח מזין גובה, ודמות פשוטה עומדת ליד הארון ומרימה יד. מדף או מוט שהיא לא מגיעה אליהם מקבלים צבע, פסים ותווית „גבוה מדי". אפשר לבדוק שני אנשים יחד.</p>
+<p><b>מה זה לא.</b> זו הערכה לתצוגה בלבד. היא לא משנה את הארון או את המחיר, והגובה לא יוצא מהדפדפן.</p>
+<p><b>מה צריך ממך.</b> לאשר את המסמך, ולהחליט לגבי <a href="#open" style="color:#fff;font-weight:700">שתי נקודות פתוחות</a>.</p>
+</div><figure class="pic"><svg class="st" viewBox="-6 -4 417.2 260" role="img" aria-label="שתי דמויות, 158 ו־182, ליד ארון בגובה 240. המדף העליון ושני המוטות מסומנים"><rect x="0" y="12" width="238.2" height="238" fill="#d9b98a" stroke="#8f6330"/><rect x="159.39999999999998" y="13.800000000000011" width="77" height="234.4" fill="#c9a77a"/><rect x="160.39999999999998" y="228.2" width="75" height="19" fill="#d9b98a" stroke="#8f6330"/><path d="M187.39999999999998 238.2h20" stroke="#2b2a26" stroke-width="2"/><rect x="160.39999999999998" y="208.2" width="75" height="19" fill="#d9b98a" stroke="#8f6330"/><path d="M187.39999999999998 218.2h20" stroke="#2b2a26" stroke-width="2"/><rect x="159.39999999999998" y="206.4" width="77" height="2.8800000000000003" fill="#d9b98a" stroke="#8f6330"/><path d="M159.39999999999998 19.799999999999983h77" stroke="#2b2a26" stroke-width="3"/><rect x="80.6" y="13.800000000000011" width="77" height="234.4" fill="#c9a77a"/><rect x="80.6" y="207.33333333333331" width="77" height="2.8800000000000003" fill="#d9b98a" stroke="#8f6330"/><rect x="80.6" y="168.26666666666665" width="77" height="2.8800000000000003" fill="#d9b98a" stroke="#8f6330"/><rect x="80.6" y="129.2" width="77" height="2.8800000000000003" fill="#d9b98a" stroke="#8f6330"/><rect x="80.6" y="90.13333333333333" width="77" height="2.8800000000000003" fill="#d9b98a" stroke="#8f6330"/><rect x="80.6" y="51.06666666666666" width="77" height="2.8800000000000003" fill="#d9b98a" stroke="#8f6330"/><rect x="1.8000000000000114" y="13.800000000000011" width="77" height="234.4" fill="#c9a77a"/><rect x="1.8000000000000114" y="112" width="77" height="2.8800000000000003" fill="#d9b98a" stroke="#8f6330"/><path d="M1.8000000000000114 19.799999999999983h77" stroke="#2b2a26" stroke-width="3"/><path d="M0 60.400000000000006H318.2" stroke="#23291c" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="159.39999999999998" y="16.799999999999983" width="77" height="7" fill="#b5411a"/><rect x="159.39999999999998" y="16.799999999999983" width="77" height="7" fill="url(#hatch)"/><rect x="164.39999999999998" y="26.799999999999983" width="67" height="17" rx="3" fill="#fff"/><text x="197.89999999999998" y="39.79999999999998" text-anchor="middle" direction="rtl" class="rt">גבוה מדי</text><rect x="80.6" y="49.56666666666666" width="77" height="7" fill="#b5411a"/><rect x="80.6" y="49.56666666666666" width="77" height="7" fill="url(#hatch)"/><rect x="85.6" y="30.066666666666663" width="67" height="17" rx="3" fill="#fff"/><text x="119.1" y="43.06666666666666" text-anchor="middle" direction="rtl" class="rt">גבוה מדי</text><rect x="1.8000000000000114" y="16.799999999999983" width="77" height="7" fill="#b5411a"/><rect x="1.8000000000000114" y="16.799999999999983" width="77" height="7" fill="url(#hatch)"/><rect x="6.800000000000011" y="26.799999999999983" width="67" height="17" rx="3" fill="#fff"/><text x="40.30000000000001" y="39.79999999999998" text-anchor="middle" direction="rtl" class="rt">גבוה מדי</text><g opacity="1"><path d="M276.09 172.57999999999998L274.51 245.26" fill="none" stroke="#3f4d2a" stroke-width="11.376" stroke-linecap="round" style="vector-effect:none"/><path d="M290.31 172.57999999999998L291.89 245.26" fill="none" stroke="#3f4d2a" stroke-width="11.376" stroke-linecap="round" style="vector-effect:none"/><path d="M265.03 118.86000000000001Q283.2 112.53999999999999 301.37 118.86000000000001L296.63 175.74H269.77Z" fill="#3f4d2a"/><path d="M298.21 123.6L305.715 175.74" fill="none" stroke="#3f4d2a" stroke-width="7.109999999999999" stroke-linecap="round" style="vector-effect:none"/><path d="M268.19 122.02L262.93649999999997 63.876000000000005" fill="none" stroke="#3f4d2a" stroke-width="7.109999999999999" stroke-linecap="round" style="vector-effect:none"/><circle cx="283.2" cy="103.85" r="10.586" fill="#3f4d2a" stroke="#3f4d2a" stroke-width="0"/></g><g opacity="1"><path d="M353.01 160.82L351.19 244.54" fill="none" stroke="#7a4a2b" stroke-width="13.104" stroke-linecap="round" style="vector-effect:none"/><path d="M369.39 160.82L371.21 244.54" fill="none" stroke="#7a4a2b" stroke-width="13.104" stroke-linecap="round" style="vector-effect:none"/><path d="M340.27 98.94Q361.2 91.66 382.13 98.94L376.67 164.46H345.72999999999996Z" fill="#7a4a2b"/><path d="M378.49 104.4L387.135 164.46" fill="none" stroke="#7a4a2b" stroke-width="8.19" stroke-linecap="round" style="vector-effect:none"/><path d="M343.90999999999997 102.57999999999998L337.8585 35.60399999999999" fill="none" stroke="#7a4a2b" stroke-width="8.19" stroke-linecap="round" style="vector-effect:none"/><circle cx="361.2" cy="81.65" r="12.194" fill="#7a4a2b" stroke="#7a4a2b" stroke-width="0"/></g><path d="M-6 250H411.2" stroke="#23291c" stroke-width="1.5"/></svg><p>גבהים 158 ו־182, ארון 240. הקו המקווקו הוא הישג היד של הנמוך מהשניים.</p></figure></div>
+</div></header>
+<nav aria-label="פרקים"><div class="in scroll"><a href="#why">למה</a><a href="#open">נקודות פתוחות</a><a href="#goals">מטרות</a><a href="#decided">ההחלטות</a><a href="#flow">המסך</a><a href="#calc">החישוב</a><a href="#mark">הסימון</a><a href="#privacy">פרטיות</a><a href="#edges">מקרי קצה</a><a href="#tests">בדיקות</a><a href="#builder">לבונה</a></div></nav>
+<main class="in">
+<section id="why"><h2>למה: על המסך לא רואים שהמדף גבוה מדי</h2>
+<p>לקוח שבוחר ארון בגובה 240 עם חמישה מדפים לא יודע שהמדף העליון נמצא ב־199 ס״מ, ושכדי לקחת ממנו משהו צריך להיות בגובה של כ־170. היום הוא יגלה את זה אחרי ההתקנה. דמות בגובה שלו מראה את זה מיד, כשעוד קל לשנות.</p></section>
+
+<section id="open"><h2>שתי נקודות שצריך להחליט</h2>
+<div class="open"><h3>המוט יסומן כמעט אצל כולם</h3>
+<p>בארון ברירת המחדל, בגובה 240, המוט נמצא ב־230 ס״מ. לפי ההערכה רק מי שגובהו 192 ומעלה מגיע אליו. בחרת לסמן גם מוטות, ולכן כמעט כל לקוח יראה שני סימונים. יש בזה מידע נכון, אבל סימון שמופיע תמיד מאבד מהכוח שלו.</p>
+<p style="margin-top:8px"><b>ההמלצה שלי:</b> לבנות כמו שבחרת, ולבקש מהנגר לבדוק אם המוט באמת צריך להיות כל כך גבוה. גובה המוט הוא כלל נגרות בשרת, ושינוי שלו הוא משימה נפרדת.</p></div>
+<div class="open"><h3>„לא נזכר בכלל": מה קורה במעבר לסיכום וחזרה?</h3>
+<p>רענון מוחק את הגבהים, וזה הוחלט. לא נשאל מה קורה כשעוברים לסיכום וחוזרים לתכנון באותו ביקור.</p>
+<p style="margin-top:8px"><b>ההמלצה שלי:</b> גם אז הגבהים נמחקים. כך התאורה מתנהגת היום, והכלל פשוט: יוצאים ממסך התכנון, והכול נמחק.</p></div></section>
+
+<section id="goals"><h2>מטרות, מה לא בונים, ומה ייחשב כישלון</h2>
+<h3>מטרות</h3><ul><li>הלקוח מבין במבט אחד מה גבוה מדי בשבילו.</li><li>מי שלא מבחין בצבעים, או משתמש בקורא מסך, מקבל אותו מידע.</li><li>ברור שזו הערכה ולא מידה מחייבת.</li></ul>
+<h3>לא בונים</h3><ul><li>גובה של ילדים, מתחת ל־140.</li><li>סימון של מדפים נמוכים, מגירות או רצפת התא.</li><li>כפתור שמתקן את הארון.</li><li>בדיקה בסיכום, בהצעה, בהדפסה או אצל הנגר.</li><li>הפעלה דרך הסוכן הקולי.</li><li>שלוש דרגות, מספר ליד כל מדף, עמידה על שרפרף או על קצות האצבעות.</li></ul>
+<h3>ייחשב כישלון גם אם זה עובד</h3><ul><li>הגובה מגיע לשרת, לסוכן הקולי, ליומנים או לזיכרון הדפדפן.</li><li>הסימון משנה מידה, מחיר או תכנון שמור.</li><li>התווית של המדף העליון מוסתרת מאחורי הסרגל, הבגדים או הדלתות.</li><li>הלקוח חושב שהנגרייה מתחייבת שהוא יגיע למדף.</li></ul></section>
+
+<section id="decided"><h2>ההחלטות: 20 תשובות, שתיים שונות מההמלצה</h2>
+<p>התשובות בשאלות 5 ו־6 שונות ממה שהמלצתי, והן מודגשות. השלמות שלי, שלא נשאלו בשאלון, מסומנות <span class="mine">הצעה</span> בהמשך.</p>
+<div class="scrollx"><table class=""><thead><tr><th>#</th><th>שאלה</th><th>ההחלטה</th></tr></thead><tbody><tr><td>1</td><td>איך מזינים את הגובה?</td><td>שדה עם פלוס ומינוס</td></tr><tr><td>2</td><td>איפה נמצאת ההזנה במסך?</td><td>בסרגל שמעל הארון</td></tr><tr><td>3</td><td>מה רואים לפני שהזינו גובה?</td><td>אין דמות</td></tr><tr><td>4</td><td>אילו גבהים אפשר להזין?</td><td>מבוגרים, 140 עד 210</td></tr><tr><td>5</td><td>כמה אנשים אפשר לבדוק?</td><td><b>שניים זה ליד זה</b></td></tr><tr><td>6</td><td>האם הגובה נזכר במכשיר?</td><td><b>לא נזכר בכלל</b></td></tr><tr><td>7</td><td>איך הדמות נראית?</td><td>צללית מלאה</td></tr><tr><td>8</td><td>איפה הדמות עומדת?</td><td>ליד הארון, תמיד באותו צד</td></tr><tr><td>9</td><td>מה קורה כשדלתות הארון מוצגות?</td><td>הדלתות מוסתרות לבד</td></tr><tr><td>10</td><td>איך מסתירים את הדמות?</td><td>אותו כפתור מכבה</td></tr><tr><td>11</td><td>איך מעריכים עד איפה היד מגיעה?</td><td>עמידה רגילה, גובה כפול 1.2</td></tr><tr><td>12</td><td>מה נחשב „מגיעים למדף"?</td><td>מצליחים לקחת חפץ</td></tr><tr><td>13</td><td>כמה מצבים יש למדף?</td><td>מגיעים או לא מגיעים</td></tr><tr><td>14</td><td>מה בודקים חוץ ממדפים?</td><td>מדפים ומוט תלייה</td></tr><tr><td>15</td><td>איפה החישוב רץ?</td><td>בדפדפן</td></tr><tr><td>16</td><td>איך מסומן מדף גבוה מדי?</td><td>צבע, פסים ותווית</td></tr><tr><td>17</td><td>מה אומרים ללקוח אחרי הסימון?</td><td>הצעה בטקסט</td></tr><tr><td>18</td><td>איפה כתוב שזו הערכה?</td><td>ליד המספר, תמיד גלוי</td></tr><tr><td>19</td><td>מי רואה את הבדיקה?</td><td>רק הלקוח, במסך התכנון</td></tr><tr><td>20</td><td>איך יודעים שזה גמור?</td><td>חישוב, מסך ונגישות</td></tr></tbody></table></div></section>
+
+<section id="flow"><h2>המסך: כפתור אחד, ועד שני גבהים</h2>
+<div class="ui" aria-hidden="true"><div><i>תאורה</i><i class="on">הישג יד</i> הגובה שלך <i>+</i><i>158</i><i>−</i> אדם נוסף <i>+</i><i>182</i><i>−</i></div><div><b>הערכה: היד מגיעה עד כ־190 ס״מ (158) ועד כ־218 ס״מ (182).</b></div><div>גבוהים מדי: מדף אחד ושני מוטות. המדף העליון מתאים לדברים שמשתמשים בהם לעיתים רחוקות.</div></div>
+<ol style="margin-top:16px">
+<li>בסרגל שמעל הארון, אחרי „תאורה", נוסף הכפתור „הישג יד". עד שלוחצים עליו המסך נראה כמו היום.</li>
+<li>לחיצה פותחת לידו שדה „הגובה שלך" עם פלוס ומינוס, ומעבירה אליו את המיקוד <span class="mine">הצעה</span>. השדה ריק, ועדיין אין דמות.</li>
+<li>אחרי הזנת גובה תקין מופיעים דמות, קו מקווקו בגובה היד, סימון ושורת תוצאה.</li>
+<li>לאחר הגובה הראשון מופיע הכפתור „הוספת אדם", שפותח שדה שני. לידו כפתור להסרה <span class="mine">הצעה</span>.</li>
+<li>כל שינוי בארון או בגובה מעדכן את הסימון.</li>
+<li>לחיצה נוספת על „הישג יד" מסתירה הכול. בתוך אותו ביקור במסך, הפעלה מחדש מחזירה את הגבהים <span class="mine">הצעה</span>.</li></ol>
+<h3>השדה</h3><ul><li>140 עד 210 ס״מ, במספרים שלמים. צעד של 1, ו־10 עם Shift, לפי <code>DESIGN.md</code> 8.3.</li><li>לחיצה ראשונה על פלוס או מינוס בשדה ריק מתחילה מ־165 <span class="mine">הצעה</span>.</li><li>ערך מחוץ לטווח נשאר בשדה, עם ההודעה „אפשר להזין גובה בין 140 ל־210 ס״מ". בזמן הזה אין דמות לאותו אדם.</li><li>מספר עשרוני מעוגל. טקסט מציג „צריך להקליד מספר", כמו בשאר השדות.</li></ul>
+<h3>הדמות</h3><ul><li>צללית מלאה בצבע אחד, בלי פנים, בגדים או מגדר. הדמות השנייה בגוון אחר, ולכל אחת כתוב הגובה שלה <span class="mine">הצעה</span>.</li><li>עומדת על הרצפה, תמיד מימין לארון במבט מלפנים, ומסתובבת איתו. השנייה עומדת אחריה.</li><li>גובה הדמות והיד בקנה מידה אמיתי. היד נגמרת בדיוק בהישג היד המחושב.</li><li>דלת פתיחה קיצונית נפתחת לצד, ולכן הדמות עומדת מעבר לה ומעבר לקו המידה של הגובה.</li><li>המצלמה מתרחקת כך שהארון, הדמויות והידיים נראים במלואם. יד של אדם בגובה 210 מגיעה ל־252, מעל ארון של 240.</li></ul>
+<h3>דלתות</h3><ul><li>הפעלת „הישג יד" מסתירה את הדלתות, גם בטקסט של כפתור הדלתות.</li><li>אם הלקוח מציג דלתות אחר כך, או בוחר סוג דלת או גוון (שסוגרים אותן היום), הסימון שעל המדפים מוסתר. הדמות ושורת התוצאה נשארות <span class="mine">הצעה</span>.</li><li>כיבוי הבדיקה לא מחזיר את הדלתות <span class="mine">הצעה</span>.</li></ul></section>
+
+<section id="calc"><h2>החישוב: פונקציה נפרדת, בלי מסך ובלי שרת</h2>
+<div class="scrollx"><table class=""><thead><tr><th>מה</th><th>כלל</th></tr></thead><tbody><tr><td>הישג יד</td><td>גובה האדם × 1.2</td></tr><tr><td>גובה מדף</td><td>מהרצפה עד הצד העליון של המדף: עובי הלוח התחתון + <code>shelvesAt</code> + <code>shelfBoard</code></td></tr><tr><td>מגיעים למדף</td><td>הישג היד ≥ גובה המדף + 5 ס״מ</td></tr><tr><td>גובה מוט</td><td>מהרצפה עד מרכז המוט: עובי הלוח התחתון + <code>rodAt</code></td></tr><tr><td>מגיעים למוט</td><td>הישג היד ≥ גובה המוט, בלי תוספת <span class="mine">הצעה</span></td></tr><tr><td>שני אנשים</td><td>מדף או מוט מסומן אם הנמוך מהשניים לא מגיע אליו</td></tr></tbody></table></div>
+<ul style="margin-top:12px"><li>הפונקציה מקבלת את הגאומטריה שהשרת כבר שולח ורשימת גבהים. היא מחזירה הישג יד לכל אדם, ורשימה של מדפים ומוטות שלא מגיעים אליהם.</li><li>השוואה נעשית במילימטרים, לפני עיגול. מעגלים רק להצגה.</li><li>1.2 ו־5 ס״מ הם קבועים עם שם, במקום אחד.</li></ul>
+<h3>מספרים לבדיקה: ארון ברירת המחדל, 240, עם 7 מדפים ו־2 מוטות</h3>
+<div class="scrollx"><table class="nums"><thead><tr><th>גובה האדם</th><th>140</th><th>160</th><th>169</th><th>170</th><th>180</th><th>191</th><th>192</th><th>210</th></tr></thead><tbody><tr><td>הישג יד</td><td>168</td><td>192</td><td>202.8</td><td>204</td><td>216</td><td>229.2</td><td>230.4</td><td>252</td></tr><tr><td>מדפים מסומנים</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>מוטות מסומנים</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td>0</td><td>0</td></tr></tbody></table></div>
+<p style="margin-top:10px">המדף העליון נמצא ב־198.9 ס״מ, ולכן צריך הישג יד של 203.9. המעבר הוא בין 169 ל־170. המוטות ב־230.2, והמעבר הוא בין 191 ל־192.</p>
+<h3>איך גובה הארון משפיע, עם אותה חלוקה</h3>
+<div class="scrollx"><table class="nums"><thead><tr><th>גובה הארון</th><th>המדף העליון</th><th>גובה מינימלי למדף</th><th>המוט</th><th>גובה מינימלי למוט</th></tr></thead><tbody><tr><td>200</td><td>165.6</td><td>143</td><td>190.2</td><td>159</td></tr><tr><td>225</td><td>186.4</td><td>160</td><td>215.2</td><td>180</td></tr><tr><td>240</td><td>198.9</td><td>170</td><td>230.2</td><td>192</td></tr><tr><td>260</td><td>215.6</td><td>184</td><td>250.2</td><td>209</td></tr><tr><td>300</td><td>248.9</td><td>212</td><td>290.2</td><td>242</td></tr></tbody></table></div>
+<h3>מאיפה 1.2</h3>
+<p>בדקתי מול <a href="https://ergocenter.ncsu.edu/wp-content/uploads/sites/358/2026/02/01-Anthropometry-Summary-Tables.pdf">טבלת מידות הגוף של אוניברסיטת צפון קרוליינה</a>, שמבוססת על מדידות של אנשי צבא ארה״ב מ־2012. השוויתי גובה להישג אחיזה בעמידה:</p>
+<div class="scrollx"><table class="nums"><thead><tr><th>אחוזון</th><th>5</th><th>50</th><th>95</th></tr></thead><tbody><tr><td>נשים</td><td>1.19</td><td>1.21</td><td>1.23</td></tr><tr><td>גברים</td><td>1.20</td><td>1.22</td><td>1.25</td></tr></tbody></table></div>
+<p style="margin-top:10px">1.2 נמצא בתוך הטווח, וקרוב לצד הזהיר שלו. זו השוואה בין אחוזונים ולא מדידה של אותו אדם, והנבדקים היו חיילים. לכן התוצאה היא הערכה, ופחות מתאימה למי שמוגבל בהרמת יד.</p>
+<p class="note"><b>חריגה מכוונת מכלל הפרויקט.</b> לפי <code>CLAUDE.md</code>, מידות וכללי נגרות נקבעים רק בשרת. כאן השרת עדיין קובע את כל גובהי המדפים. הדפדפן רק משווה אותם לגובה האדם, ושום תוצאה לא חוזרת לתכנון.</p></section>
+
+<section id="mark"><h2>הסימון: צבע, פסים ומילים</h2>
+<ul><li>החזית של מדף או מוט גבוה מדי נצבעת בחלודה עם פסים אלכסוניים.</li><li>לידו התווית „גבוה מדי", בגודל של 16 פיקסלים לפחות <span class="mine">הצעה</span>.</li><li>התוויות מצוירות מעל התלת־ממד, כמו קווי המידה, ולכן בגדים לא מסתירים אותן.</li><li>הסימון ברור בארבעת גווני העץ, בשלוש רמות החושך של התאורה ובמצב ניגודיות גבוהה.</li><li>במסך של 1440 על 860 הסרגל לא מכסה את התוויות. היום הוא כבר מכסה את ראש הארון כשהתאורה דולקת, ולכן צריך לבדוק גם את שני הכלים יחד.</li></ul>
+<h3>הטקסטים</h3>
+<div class="scrollx"><table class=""><thead><tr><th>מצב</th><th>מה כתוב</th></tr></thead><tbody><tr><td>תמיד, כשיש גובה</td><td>„הערכה: היד מגיעה עד כ־192 ס״מ"</td></tr><tr><td>שני אנשים</td><td>„הערכה: היד מגיעה עד כ־190 ס״מ (158) ועד כ־218 ס״מ (182)"</td></tr><tr><td>מדף מסומן</td><td>„המדף העליון מתאים לדברים שמשתמשים בהם לעיתים רחוקות". ביותר ממדף אחד: „המדפים המסומנים מתאימים…" <span class="mine">הצעה</span></td></tr><tr><td>מוט מסומן</td><td>„בארון נמוך יותר גם המוט יורד" <span class="mine">הצעה</span></td></tr><tr><td>הכול בהישג יד</td><td>„כל המדפים והמוטות בהישג יד, לפי ההערכה" <span class="mine">הצעה</span></td></tr></tbody></table></div>
+<h3>קורא מסך</h3><ul><li>אחרי כל שינוי מוקראת התוצאה, כולל המילה „הערכה" ומיקום הסימונים. לדוגמה: „תא 2: מדף 5 מלמטה גבוה מדי" <span class="mine">הצעה</span>.</li><li>לכפתור יש מצב לחוץ (<code>aria-pressed</code>), ולשדות יש שם והודעת שגיאה מקושרת.</li><li>הכול עובד במקלדת, עם מטרות של 44 פיקסלים.</li></ul></section>
+
+<section id="privacy"><h2>פרטיות: הגובה נשאר בזיכרון של הדף</h2>
+<ul><li>הגובה לא נשלח בשום בקשה לשרת, ולא נכנס לכתובת הדף או לשגיאות.</li><li>הוא לא נשמר ב־<code>localStorage</code>, ב־<code>sessionStorage</code> או בעוגייה. לשדות יש <code>autocomplete="off"</code>.</li><li>הוא לא עובר לסוכן הקולי, ששולח מידע ל־OpenAI.</li><li>רענון, סגירה, מעבר ללקוח אחר או יציאה ממסך התכנון מוחקים אותו.</li></ul></section>
+
+<section id="edges"><h2>מקרי קצה</h2>
+<div class="scrollx"><table class=""><thead><tr><th>מצב</th><th>מה קורה</th></tr></thead><tbody><tr><td>שני אנשים באותו גובה</td><td>שתי דמויות, ותוצאה אחת</td></tr><tr><td>רק השדה השני תקין</td><td>בודקים לפי הגובה התקין בלבד <span class="mine">הצעה</span></td></tr><tr><td>אין מדפים ואין מוטות</td><td>דמות והישג יד, בלי סימון: „אין בארון מדפים או מוטות לבדיקה" <span class="mine">הצעה</span></td></tr><tr><td>מדפים מחוזקים</td><td>המדף עבה יותר, ולכן גם הצד העליון שלו גבוה יותר</td></tr><tr><td>תכנון שאי אפשר לבנות</td><td>השגיאה הקיימת מופיעה. הסימון ממשיך לפי הגאומטריה שהתקבלה <span class="mine">הצעה</span></td></tr><tr><td>ארון רחב, 6 מטר, ושני אנשים</td><td>הכול נכנס למסך, גם אם הארון נראה קטן יותר</td></tr><tr><td>אין תלת־ממד בדפדפן</td><td>אין דמות, אבל השדות ושורת התוצאה עובדים <span class="mine">הצעה</span></td></tr><tr><td>עצירת תנועה</td><td>הדמות והמצלמה עוברות למצב החדש בלי הנפשה</td></tr><tr><td>לחיצה על הדמות</td><td>לא בוחרת תא <span class="mine">הצעה</span></td></tr><tr><td>שינוי דרך הסוכן הקולי</td><td>הסימון מתעדכן, והסוכן לא יודע על הגובה</td></tr></tbody></table></div></section>
+
+<section id="tests"><h2>בדיקות: מה צריך לעבור כדי שזה ייחשב גמור</h2>
+<ul class="ck"><li><b>הפונקציה:</b> כל המספרים בשתי הטבלאות, כולל המעברים 169 ל־170 ו־191 ל־192, שני אנשים, מדפים מחוזקים, וארון בלי מדפים או מוטות.</li>
+<li><b>המסך:</b> אין דמות לפני הזנה. ב־160 מופיעים „גבוה מדי" והמילה „הערכה". ב־192 אין סימון. אדם שני, הסתרה, דלתות וערך של 120 עובדים כמו שכתוב כאן.</li>
+<li><b>פרטיות:</b> אחרי הזנת 163 ושינוי בארון, אף בקשה לא מכילה את שדה הגובה או את ערכו, ואחסון הדפדפן לא מכיל אותו. אחרי רענון השדה ריק.</li>
+<li><b>נגישות:</b> התוצאה מוקראת, הכול עובד במקלדת, והסימון מובן בתמונה בשחור־לבן.</li>
+<li><b>מבט:</b> תמונות של 160 לבד ושל 158 עם 182, ביום ובלילה, בגוון אלון ובאגוז, ב־1440 על 860.</li>
+<li><b>רגרסיה:</b> לפי <code>CLAUDE.md</code>: כל בדיקות השרת, הבנייה וכל בדיקות הדפדפן, בדיקת אבטחה, רישום ב־<code>agent-log</code> ובקשת מיזוג ל־<code>dev</code>.</li></ul></section>
+
+<section id="builder"><h2>מה נשאר להחלטת הבונה</h2>
+<ul><li>המבנה המדויק. כדאי ללכת לפי <code>frontend/src/clothes.js</code>: מודול אחד עם חישוב נקי וציור נפרד, ובדיקות ב־<code>node --test</code>. אין צורך בתלות חדשה.</li><li>איך מציירים את הצללית, ואיך המצלמה מפנה לה מקום.</li><li>איך הסרגל נשבר לשורות כשגם התאורה וגם הישג היד פתוחים.</li><li>עדכון <code>DESIGN.md</code> 8.2 עם הכלי החדש.</li></ul>
+<p style="margin-top:10px">אין שינוי בשרת, במסד הנתונים, במחיר או בסוכן הקולי.</p></section>
+</main>
+<footer><div class="in"><p>המקורות: התשובות לשאלון, <code class="w">backend/app/design.py</code> לגובהי מדפים ומוטות, ו־<code class="w">frontend/src/customer.ts</code>, <code class="w">view3d.js</code> ו־<code class="w">ui.ts</code> למה שקיים היום. אחרי האישור: תוכנית עבודה, ואז בנייה.</p></div></footer>
+</body>
+</html>
