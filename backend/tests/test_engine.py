@@ -1,6 +1,7 @@
 import pytest
 
 from app.auth import allow, make_session, password_ok, session_ok
+from app.catalog import MODELS
 from app.design import DEFAULT_RULES as R
 from app.design import Action, Design, apply_action, find_issues, geometry, missing_fields
 from app.errors import UserError
@@ -128,3 +129,8 @@ def test_session():
 
 def test_rate_limit_recovers():
     assert [allow("k", 2, 100, t) for t in (1, 2, 3, 500)] == [True, True, False, True]
+
+
+@pytest.mark.parametrize("key, name, blurb, d", MODELS)
+def test_catalog_models_can_be_built_and_priced(key, name, blurb, d):
+    assert find_issues(d, R) == [] and price_range(d, R, P) is not None

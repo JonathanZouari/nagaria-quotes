@@ -176,3 +176,16 @@ def test_listing_says_since_when_a_request_has_its_status(owner):
     db.query("update projects set status_since = null")
     row = owner.get("/api/admin/projects").json()[0]
     assert row["status_since_estimated"] is True and row["status_since"] == owner.get(admin).json()["updated_at"]
+
+
+def test_catalog_is_priced_by_the_rules_and_shows_no_cost(owner):
+    models = owner.get("/api/catalog").json()
+    assert len({m["id"] for m in models}) == len(models) >= 3
+    assert all(m.keys() == {"id", "name", "blurb", "design", "geometry", "range"} for m in models)
+    first = models[0]["range"]
+    s = owner.get("/api/admin/settings").json()
+    prices, rules = ({x["key"]: x["value"] for x in s[k]} for k in ("prices", "rules"))
+    owner.put("/api/admin/settings", json={"prices": {**prices, "labor": prices["labor"] * 2}, "rules": rules})
+    assert owner.get("/api/catalog").json()[0]["range"]["low"] > first["low"]
+    owner.put("/api/admin/settings", json={"prices": {**prices, "labor": None}, "rules": rules})
+    assert all(m["range"] is None for m in owner.get("/api/catalog").json())

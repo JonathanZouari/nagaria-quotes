@@ -42,7 +42,7 @@ export const facts = ({ design: d, geometry: g }: Drawing): [string, string][] =
   ['בפנים', `${d.sections.length} תאים, ${d.sections.reduce((n, s) => n + s.shelves, 0)} מדפים, ${d.sections.reduce((n, s) => n + s.drawers, 0)} מגירות`],
 ];
 export const dl = (rows: [string, string][]) => `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
-export const range = (d: Drawing) => (d.range ? `<span class="nb">${d.range.low.toLocaleString('he-IL')} עד ${d.range.high.toLocaleString('he-IL')} ₪</span>` : 'הנגר ייתן מחיר לארון הזה');
+export const range = (d: Pick<Drawing, 'range'>) => (d.range ? `<span class="nb">${d.range.low.toLocaleString('he-IL')} עד ${d.range.high.toLocaleString('he-IL')} ₪</span>` : 'הנגר ייתן מחיר לארון הזה');
 export const issueNotes = (issues: Issue[]) => issues.map((x) => `<p class="note ${x.level}">${esc(x.message)}</p>`).join('');
 
 export const view = createView();
