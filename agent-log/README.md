@@ -18,6 +18,7 @@ Date · branch · PR
 
 ## Entries
 
+- [2026-12-31 Planner buttons beside the wardrobe](2026-12-31-side-buttons.md)
 - [2026-12-31 Figure, commands, cat and Noa into dev](2026-12-31-integrate-figure-noa.md)
 - [2026-12-31 Woman figure and reach](2026-12-31-woman-figure.md)
 - [2026-12-31 Voice commands](2026-12-31-voice-commands.md)
