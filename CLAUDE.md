@@ -18,12 +18,13 @@ git checkout dev && git pull && git checkout -b feat/<short-name>     # or fix/,
    cd backend  && .venv/Scripts/python -m pytest -q --cov=app
    cd frontend && npm run build && BASE_URL=http://localhost:5180 OWNER_PASSWORD=<from backend/.env> npm run e2e
    ```
+   Run the e2e suite in two parts (README, "Tests"); one server accepts 10 new requests an hour.
    The e2e run needs the app running locally on this branch's code. Never run it against production: it adds requests.
 2. **Security review.** Run the `security-review` skill on the branch. Fix what it finds, then repeat step 1.
    Before the commit the skill sees an empty diff, because it compares commits. Stage the changes and have it review `git diff --cached`. An empty diff is not a passed review.
 3. **Commit.** `<type>: <description>`, with the log entry from section 3 in the same commit.
 4. **Open a PR into `dev`** with `gh pr create --base dev`: what changed, how it was tested, what the security review found.
-5. **Merge into `dev`.** Only when steps 1 and 2 are clean. Then check that the development site deployed and works.
+5. **Merge into `dev`.** Only when steps 1 and 2 are clean and the checks on the PR are green. From a fork, stop at the PR: the owner merges. Then check that the development site deployed and works.
 
 If a step fails or cannot run, stop there and tell the user. Do not skip it.
 `main` is production: merge `dev` into it only when the user asks.
