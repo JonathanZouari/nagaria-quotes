@@ -41,7 +41,7 @@ app.addEventListener('click', (e) => on.click?.(e));
 document.addEventListener('click', (e) => {
   const a = (e.target as HTMLElement).closest('a');
   if (a?.matches('.skip')) { e.preventDefault(); app.focus(); return; } // kept out of the address, which decides what is shown
-  if (!a || a.target || e.ctrlKey || e.metaKey || e.shiftKey || a.origin !== location.origin || a.hash) return;
+  if (!a || a.target || a.download || e.ctrlKey || e.metaKey || e.shiftKey || a.origin !== location.origin || a.hash) return;
   e.preventDefault(); go(a.pathname);
 });
 void route();

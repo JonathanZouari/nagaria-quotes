@@ -5,6 +5,12 @@ export const PALETTE = ['#e9e4d6', '#55663a', '#8a9a86', '#b0683f', '#38424a', '
 export const SHIRT = { length: 750, width: 450, thick: 35, drop: 30, every: 80 };
 export const TOWEL = { w: 320, narrowW: 220, d: 300, h: 50, max: 4, every: 360 };
 
+/* Where things can lie in a section: its floor when there are no drawers, and every shelf, each with the board above it. */
+export function floorsOf(G, s) {
+  return [...(s.drawersAt.length ? [] : [0]), ...s.shelvesAt.map((y) => y + G.shelfBoard)].sort((a, b) => a - b)
+    .map((y) => ({ y, ceiling: Math.min(G.innerHeight, ...s.shelvesAt.filter((b) => b > y)) }));
+}
+
 /* Per section: shirts along the rod and towel stacks on the shelves. x from the cell's centre, heights from its inner floor. */
 export function clothesLayout(G) {
   const W = G.sectionWidth, tw = W < TOWEL.every ? TOWEL.narrowW : TOWEL.w, td = Math.min(TOWEL.d, G.innerDepth - 40);
@@ -12,12 +18,11 @@ export function clothesLayout(G) {
   return G.sections.map((s) => {
     const shirts = s.rodAt === null ? [] : Array.from({ length: nShirts }, (_, i) =>
       ({ x: (i - (nShirts - 1) / 2) * SHIRT.every, top: s.rodAt - SHIRT.drop, color: PALETTE[i % PALETTE.length] }));
-    const tops = [...(s.drawersAt.length ? [] : [0]), ...s.shelvesAt.map((y) => y + G.shelfBoard)].sort((a, b) => a - b);
-    const hidden = s.rodAt === null ? null : Math.max(...tops.filter((y) => y < s.rodAt)); // the shelf the clothes hang over stays empty
+    const floors = floorsOf(G, s);
+    const hidden = s.rodAt === null ? null : Math.max(...floors.map((f) => f.y).filter((y) => y < s.rodAt)); // the shelf the clothes hang over stays empty
     const stacks = [];
-    tops.forEach((y, si) => {
+    floors.forEach(({ y, ceiling }, si) => {
       if (y === hidden) return;
-      const ceiling = Math.min(G.innerHeight, ...s.shelvesAt.filter((b) => b > y));
       const count = Math.min(TOWEL.max, Math.floor((ceiling - y - 60) / TOWEL.h));
       if (count < 1) return;
       for (let j = 0; j < nStacks; j++) stacks.push({ x: -W / 2 + (j + 0.5) * W / nStacks, y, w: tw, d: td, count,

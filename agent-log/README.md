@@ -18,6 +18,10 @@ Date · branch · PR
 
 ## Entries
 
+- [2026-12-31 Three features in one branch](2026-12-31-all-features.md)
+- [2026-12-31 Standing in front of the wardrobe](2026-12-31-first-person.md)
+- [2026-12-31 Save a picture](2026-12-31-save-image.md)
+- [2026-12-31 Shelf cat](2026-12-31-shelf-cat.md)
 - [2026-12-31 Screenshots in the README](2026-12-31-readme-screenshots.md)
 - [2026-12-31 Ready for students](2026-12-31-student-setup.md)
 - [2026-12-31 Four pull requests into dev](2026-12-31-integrate-prs.md)

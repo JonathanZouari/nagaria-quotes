@@ -43,6 +43,7 @@ export const facts = ({ design: d, geometry: g }: Drawing): [string, string][] =
 ];
 export const dl = (rows: [string, string][]) => `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
 export const range = (d: Pick<Drawing, 'range'>) => (d.range ? `<span class="nb">${d.range.low.toLocaleString('he-IL')} עד ${d.range.high.toLocaleString('he-IL')} ₪</span>` : 'הנגר ייתן מחיר לארון הזה');
+export const rangeText = (d: Pick<Drawing, 'range'>) => Object.assign(document.createElement('span'), { innerHTML: range(d) }).textContent!;
 export const issueNotes = (issues: Issue[]) => issues.map((x) => `<p class="note ${x.level}">${esc(x.message)}</p>`).join('');
 
 export const view = createView();
@@ -66,7 +67,7 @@ export function setClothes(on: boolean, d: Drawn) {
 }
 export function draw(d: Drawn) {
   if (!view) { const p = document.getElementById('no3d'); if (p) p.textContent = `הדפדפן הזה לא מציג תלת־ממד. ${describe(d)}`; return; }
-  view.update(d.geometry, d.design.tone, worn, describe(d) + (worn ? ' בארון מוצגים בגדים לדוגמה בגודל אמיתי, כדי להמחיש את הגודל.' : '') + (keys ? ' החצים במקלדת מסובבים את הארון.' : ''));
+  view.update(d.geometry, d.design.tone, worn, describe(d) + (worn ? ' בארון מוצגים בגדים לדוגמה בגודל אמיתי, כדי להמחיש את הגודל.' : '') + (keys ? (view.standing ? ' החצים במקלדת מזיזים את המבט.' : ' החצים במקלדת מסובבים את הארון.') : ''));
 }
 export function mount(host: HTMLElement, mode: object, d: Drawn, withClothes = false) {
   worn = withClothes; keys = !(mode as { hero?: boolean }).hero;
